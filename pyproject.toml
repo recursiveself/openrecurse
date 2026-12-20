@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openrecurse"
+version = "0.1.0"
+description = "OpenRecurse: Falsifiable RSI Alignment Architecture, Verification Benchmarks, and Open-Weight Empirical Evaluation Harness (v10.0)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "recursiveself" }]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "nbformat>=5.9",
+]
+gpu = [
+    "torch>=2.3",
+    "transformers>=4.46",
+    "accelerate>=0.34",
+    "peft>=0.13",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["rsi_eval_harness*"]

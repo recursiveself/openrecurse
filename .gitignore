@@ -1,0 +1,29 @@
+# Python / Virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model caches & large weights
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+hf_cache/
+.cache/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

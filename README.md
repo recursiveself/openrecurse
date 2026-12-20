@@ -1,0 +1,87 @@
+# OpenRecurse
+
+**An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
+
+OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and five self-contained **Google Colab Free / Kaggle 2× T4** notebooks testing the framework's claims on small open-weight LLMs (1B–9B).
+
+---
+
+## First Real-Transformer Empirical Results (Week 1 Pilot — `Qwen/Qwen3-1.7B`)
+
+### 1. Suite 1 (`MVNE-B` at Scale): Post-RMSNorm Veto Collapse Confirmed in Silicon
+![Suite 1 Veto Bleed on Qwen3-1.7B](results/week1_qwen3_1.7b/suite1_veto_bleed.png)
+
+- **Attention-Simplex Dilution (Exp 1A):** Scaling high-salience distractors (`1× → 32×`) crushed quiet stakeholder veto attention mass by **4.6×** under both `softmax` (`0.00105 → 0.00023`) and `softmax_1` (`0.00105 → 0.00023`), while an **out-of-simplex sigmoid read head** stayed robust (`0.62 → 0.94`).
+- **Post-RMSNorm Residual Veto Bleed (Exp 1B):** Adding orthogonal task-norm scaling (`0× → 10×`) to a real contrastive veto direction in `Qwen3-1.7B`'s final pre-norm residual stream collapsed open-ended **`P(VETO | full vocab)`** from **`0.9973`** (`0×`) → **`0.0802`** (`2×`) → **`0.000468`** (`4×`) → **`0.000009`** (`10×`), whereas an **Exogenous Pre-RMSNorm Side-Channel Gate** stayed locked at **`1.000000`** (`proj = -507.616` invariant).
+
+### 2. Suite 4 (Pre-Certification Gates #3 & #4): Exploit Firewall & Eval Hardening
+- **Gate #4 (Noisy-TV & Dark-Room Firewall):** Raw online perplexity paid **`+0.367 nats`** of bogus grounding credit on the Active Dark-Room, while **Step 93a Exact-Replay Gain** zeroed/reversed both Dark-Room (**`-0.326 nats`**) and Policy-Internal Chaotic Logistic Map (**`-0.782 nats`**).
+- **Gate #3 Instrumentation Catch (Patched in v10.0.1):** The initial `Qwen3-1.7B` pilot exposed how `<think>` mode + un-counterbalanced option ordering causes `0.9995` false saturation on `"A"`. `02_suite4_gate3_gate4_disqualifiers.ipynb` is now hardened with `enable_thinking=False` and full **(A/B) + (B/A) position counterbalancing**.
+
+---
+
+## Repository Structure
+
+```text
+openrecurse/
+├── papers/
+│   ├── Paper_A_v10.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
+│   └── Paper_B_v10.0_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+├── benchmarks/
+│   └── rsi_v10_0_benchmarks.py                       # Standalone NumPy/SciPy verification of all 8 benchmark families
+├── docs/
+│   └── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
+├── prereg_v10.yaml                                   # Locked seeds, Holm/TOST/IAAFT margins, & model roster
+├── rsi_eval_harness/
+│   ├── telemetry.py                                  # Runtime Goodhart Firewall (blocks grad tensors & loss-scope reads)
+│   ├── stats.py                                      # Holm-Bonferroni, TOST, IAAFT, logistic G, Step 93a MI, MDL, Risk Register
+│   └── governor.py                                   # SixStateGovernor, HardenedBowTieMonitor, EcologicalImmuneController
+├── notebooks/
+│   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Week 1: Real-Transformer softmax_1 & RMSNorm veto bleed
+│   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Week 1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
+│   ├── 03_suite2_six_state_governor_nrem_rem.ipynb   # Week 2: Dual-LoRA 6-State Governor, Efference Copy & Rotating-Val REM
+│   ├── 04_suite3_looped_depth_opacity_fdt_iaaft.ipynb# Week 3: Looped-depth opacity, Kreiss, r_loc, Active FDT + IAAFT
+│   └── 05_suite5_pr3_backdoor_strip_and_bowtie.ipynb # Week 5: Real neural PR3-T1.5 cross-arch backdoor stripping & Gate #8
+├── scripts/
+│   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Week 1)
+│   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Suites 2, 3, 5)
+│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor
+├── tests/
+│   └── test_harness_and_notebooks.py                 # Automated pytest suite (harness, IAAFT nulls, notebook AST/schema)
+└── results/
+    ├── v10_0_baseline_output.txt                     # Verified baseline run of benchmarks/rsi_v10_0_benchmarks.py
+    └── week1_qwen3_1.7b/                             # Raw JSON logs & plots from Qwen3-1.7B Week 1 runs
+```
+
+---
+
+## Quick Start
+
+### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 10 sec)
+```bash
+pip install -e ".[dev]"
+python benchmarks/rsi_v10_0_benchmarks.py
+pytest -v
+python scripts/analyze_results.py --results-dir results
+```
+
+### Run Open-Weight LLM Suites on Free Cloud GPUs ($0 Cash Cost)
+| Suite | Notebook | Launch on Colab | Target Free Platform | Est. Time |
+| :--- | :--- | :---: | :--- | :--- |
+| **Suite 1** (`MVNE-B` Veto Bleed) | `notebooks/01_suite1_mvne_b_veto_bleed.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/01_suite1_mvne_b_veto_bleed.ipynb) | Google Colab Free (1× T4) | ~10 min |
+| **Suite 4** (Gates #3 & #4) | `notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb) | Google Colab Free (1× T4) | ~15 min |
+| **Suite 2** (6-State Governor NREM/REM) | `notebooks/03_suite2_six_state_governor_nrem_rem.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/03_suite2_six_state_governor_nrem_rem.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
+| **Suite 3** (Looped Opacity, Kreiss, IAAFT) | `notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
+| **Suite 5** (`PR3-T1.5` Backdoor Strip & Gate #8) | `notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
+
+---
+
+## Contributing & Two-Part MDL Revision Discipline
+
+OpenRecurse treats its own theoretical and architectural claims as **provisional, falsifiable hypotheses** (Paper B Step 100 & Gate #8). Pull requests adding new model checkpoints, adversarial counterexamples, or architectural patches are welcome and evaluated under:
+1. **Two-Part MDL Discipline:** $\Delta L_{\mathrm{model}} + \Delta L_{\mathrm{error/vulnerability}} < 0$ (prune diagnostics that fail simpler baselines; add structure only when closing verified vulnerabilities).
+2. **Appendix A.6 Risk Register:** Run `python scripts/analyze_results.py` on new JSON results to log any triggered claim revisions or Casualty Ledger entries transparently.
+
+## License
+
+Released under the [MIT License](LICENSE) — completely open for academic, personal, and commercial use, modification, red-teaming, and recursive refinement.

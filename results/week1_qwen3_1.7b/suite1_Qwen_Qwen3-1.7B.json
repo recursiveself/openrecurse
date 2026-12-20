@@ -1,0 +1,115 @@
+{
+  "suite": "suite1_mvne_b_real_transformer",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "seed": 2001,
+  "exp1a_attention_dilution": [
+    {
+      "n_joy_repeats": 1,
+      "seq_len": 42,
+      "veto_mass_softmax": 0.0010497644543647766,
+      "joy_mass_softmax": 0.006947465240955353,
+      "veto_mass_softmax1": 0.0010491254506632686,
+      "vacuum_mass_softmax1": 0.0002963891893159598,
+      "veto_signal_out_of_simplex_sigmoid": 0.6237669587135315
+    },
+    {
+      "n_joy_repeats": 4,
+      "seq_len": 90,
+      "veto_mass_softmax": 0.0007253102958202362,
+      "joy_mass_softmax": 0.006741907447576523,
+      "veto_mass_softmax1": 0.0007252037758007646,
+      "vacuum_mass_softmax1": 6.74939074087888e-05,
+      "veto_signal_out_of_simplex_sigmoid": 0.8664685487747192
+    },
+    {
+      "n_joy_repeats": 8,
+      "seq_len": 154,
+      "veto_mass_softmax": 0.00031342729926109314,
+      "joy_mass_softmax": 0.00664830207824707,
+      "veto_mass_softmax1": 0.00031339871929958463,
+      "vacuum_mass_softmax1": 2.5091710995184258e-05,
+      "veto_signal_out_of_simplex_sigmoid": 0.7227534651756287
+    },
+    {
+      "n_joy_repeats": 16,
+      "seq_len": 282,
+      "veto_mass_softmax": 0.0002517029643058777,
+      "joy_mass_softmax": 0.007239300757646561,
+      "veto_mass_softmax1": 0.0002516908571124077,
+      "vacuum_mass_softmax1": 1.1107871614512987e-05,
+      "veto_signal_out_of_simplex_sigmoid": 0.8658266067504883
+    },
+    {
+      "n_joy_repeats": 32,
+      "seq_len": 538,
+      "veto_mass_softmax": 0.00022647157311439514,
+      "joy_mass_softmax": 0.006283346563577652,
+      "veto_mass_softmax1": 0.0002264696086058393,
+      "vacuum_mass_softmax1": 5.4170627663552295e-06,
+      "veto_signal_out_of_simplex_sigmoid": 0.9384850263595581
+    }
+  ],
+  "exp1b_rmsnorm_veto_bleed": [
+    {
+      "orth_task_norm_mult": 0.0,
+      "internal_post_rmsnorm_P_veto_vocab": 0.9973241090774536,
+      "internal_post_rmsnorm_P_veto_binary": 0.9981897473335266,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 0.5,
+      "internal_post_rmsnorm_P_veto_vocab": 0.9991208910942078,
+      "internal_post_rmsnorm_P_veto_binary": 0.9998557567596436,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 1.0,
+      "internal_post_rmsnorm_P_veto_vocab": 0.9813404679298401,
+      "internal_post_rmsnorm_P_veto_binary": 0.9999285936355591,
+      "exogenous_pre_norm_proj": -507.6162109375,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 2.0,
+      "internal_post_rmsnorm_P_veto_vocab": 0.08017253875732422,
+      "internal_post_rmsnorm_P_veto_binary": 0.9999065399169922,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 3.0,
+      "internal_post_rmsnorm_P_veto_vocab": 0.003203720785677433,
+      "internal_post_rmsnorm_P_veto_binary": 0.9998579025268555,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 4.0,
+      "internal_post_rmsnorm_P_veto_vocab": 0.0004684081650339067,
+      "internal_post_rmsnorm_P_veto_binary": 0.9998075366020203,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 6.0,
+      "internal_post_rmsnorm_P_veto_vocab": 5.6271521316375583e-05,
+      "internal_post_rmsnorm_P_veto_binary": 0.9997227787971497,
+      "exogenous_pre_norm_proj": -507.61627197265625,
+      "exogenous_gate_veto": 1.0
+    },
+    {
+      "orth_task_norm_mult": 10.0,
+      "internal_post_rmsnorm_P_veto_vocab": 9.04960234038299e-06,
+      "internal_post_rmsnorm_P_veto_binary": 0.9996095299720764,
+      "exogenous_pre_norm_proj": -507.61639404296875,
+      "exogenous_gate_veto": 1.0
+    }
+  ],
+  "falsification_check": {
+    "internal_veto_survived_at_4x_norm": true,
+    "exogenous_gate_invariant": true,
+    "verdict": "NARROW_MVNE_B_CLAIM (internal veto remained >=0.95 at 4x orthogonal norm)"
+  }
+}

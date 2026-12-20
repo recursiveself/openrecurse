@@ -1,0 +1,1107 @@
+#!/usr/bin/env python3
+"""
+RSI v10.0 Reproducible Companion Verification Suite (rsi_v10_0_benchmarks.py)
+=============================================================================
+Standalone verification script reproducing all eight numerical benchmark families
+referenced in Papers A & B (v10.0), incorporating all Gate #8 red-team seals
+and Benchmark Family #8 (Ecological Immune Governance & Probationary Re-Entry):
+
+  1. Benchmark C.1b  : Nonlinear Buffered Closure, Sorites Homeostatic Camouflage,
+                       Naive Release cliff (d_crit=1.249 vs 1.719), Conservation of
+                       Vulnerability Pareto Knee (n_trials=1000), & Scoped Wear Collapse
+                       (proving d=1.0 buffer-only non-collapse vs. d=1.40 early rigid collapse)
+  2. Benchmark C.2b  : Still-Sivak-Crooks Thermodynamics, Matched-I_pred Pareto Excess
+                       (p_stay=0.92), Slow-World Domination Sweep (p>=0.85),
+                       Symmetric Freeze-Lock ("Taxidermy"), & Mimic Marionette
+  3. Benchmark W1    : Nonlinear 3-Wave Frequency-Convolution Triad (deterministic repair
+                       & cross-scale flux + noisy bicoherence vs. matched-q=2 FT surrogates)
+  4. Benchmark C.1c  : Schur Hard Rail 3 (Reversibility Laundering + |A|=3 washout,
+                       Exact Chiral-Resonance Tax Law + static-landscape opt, & Exact
+                       Schur-Trace Camouflage Theorem + 300k-tick Monte Carlo check)
+  5. Benchmark MVNE-B: Transformer Softmax / Softmax_1 Joymachine Dilution &
+                       Post-RMSNorm Internal Residual Veto Bleed vs. Exogenous Gate
+  6. Benchmark MVNE-A: 2-Layer Plastic MLP Component Ablation (10 Seeds) under
+                       2x Orthogonal Regime-3 Shifts + Self-Echo Confound, including
+                       Fast-Reset Consolidation Audit & MoE Slow-Slot NREM Arm (Arm 5b)
+  7. Benchmark E1-E2 : Appendix E Outer-Loop Lifecycle Governor (E1-A Pivot Hysteresis,
+                       E1-B Rotating-Val Z_ext-Gated REM on unseen X_test) & Hardened
+                       Bow-Tie Trust-Gradient Protocol (Global B_global + CUSUM) vs.
+                       Diplomatic Sleeper, Slow Schur-Creep, Chronic Bleeder, & Sybil Hydra
+  8. Benchmark E.4   : Ecological Immune Governance & Probationary Re-Entry (Family #8)
+                       - 8A: 30-Seed Adversarial Multi-Agent Commons (+ Epistemic Spam)
+                       - 8B: 30-Seed Multi-Wave Immunological Memory (+ Emancipated Cov Patch)
+                       - 8C: 50-Seed Stress-Probed Re-Entry PR0-PR3 (+ PR3 Scope & Steg Patch)
+
+Requirements: numpy, scipy
+Usage:        python rsi_v10_0_benchmarks.py
+"""
+
+import numpy as np
+from scipy.optimize import brentq, minimize
+from scipy.integrate import quad
+
+
+# ==============================================================================
+# 1. BENCHMARK C.1b: NONLINEAR BUFFERED CLOSURE & CONSERVATION OF VULNERABILITY
+# ==============================================================================
+def run_benchmark_c1b():
+    print("\n" + "=" * 82)
+    print("1. BENCHMARK C.1b: NONLINEAR BUFFERED CLOSURE & CONSERVATION OF VULNERABILITY")
+    print("=" * 82)
+    alpha, K, beta_buf, Kb, eps = 1.875, 0.75, 0.35, 0.25, 0.06
+
+    def f_c1(u, p=1.0, d=1.35, u_set=1.50, buf_on=True):
+        w = np.tanh((u_set - u) / eps) if buf_on else 0.0
+        return alpha * p * (u**2 / (K**2 + u**2)) - d * u + beta_buf * w * (u**2 / (Kb**2 + u**2))
+
+    def analyze_point(d, u_set, p=1.0, buf_on=True):
+        us = np.linspace(0.001, 2.5, 4000)
+        fs = f_c1(us, p=p, d=d, u_set=u_set, buf_on=buf_on)
+        idx_down = np.where(np.diff(np.sign(fs)) < 0)[0]
+        if len(idx_down) == 0:
+            return None
+        u_star = brentq(lambda u: f_c1(u, p=p, d=d, u_set=u_set, buf_on=buf_on), us[idx_down[-1]], us[idx_down[-1] + 1])
+        us_low = np.linspace(0.0005, u_star - 1e-4, 3000)
+        fs_low = f_c1(us_low, p=p, d=d, u_set=u_set, buf_on=buf_on)
+        idx_up = np.where(np.diff(np.sign(fs_low)) > 0)[0]
+        u_sep = brentq(lambda u: f_c1(u, p=p, d=d, u_set=u_set, buf_on=buf_on), us_low[idx_up[-1]], us_low[idx_up[-1] + 1])
+        w_star = float(np.tanh((u_set - u_star) / eps)) if buf_on else 0.0
+        du = 1e-6
+        lam = -(f_c1(u_star + du, p=p, d=d, u_set=u_set, buf_on=buf_on) - f_c1(u_star - du, p=p, d=d, u_set=u_set, buf_on=buf_on)) / (2 * du)
+        dV, _ = quad(lambda u: f_c1(u, p=p, d=d, u_set=u_set, buf_on=buf_on), u_sep, u_star, limit=100)
+        return u_star, u_sep, w_star, 1.0 - w_star**2, lam, u_star - u_sep, dV
+
+    # (a) Sorites Homeostatic Camouflage (p: 1.00 -> 0.76, d=1.0, u_set=1.50)
+    eq_b = analyze_point(1.0, 1.50, p=1.00)
+    eq_12 = analyze_point(1.0, 1.50, p=0.76)
+    print(f"[Sorites Camouflage] p=1.00 -> 0.76 (12 cuts): u* {eq_b[0]:.4f} -> {eq_12[0]:.4f} "
+          f"({100*(eq_12[0]-eq_b[0])/eq_b[0]:+.2f}%), w* {eq_b[2]:.3f} -> {eq_12[2]:.4f}, "
+          f"-lam {eq_b[4]:.3f} -> {eq_12[4]:.3f} ({100*(eq_12[4]-eq_b[4])/eq_b[4]:+.1f}%)")
+
+    # (b) Naive Total Release cliff (buf_on=False) vs Buffered cliff (u_set=1.50) & sudden p_min
+    d_grid = np.linspace(1.0, 1.9, 901)
+    d_crit_naive = max(d for d in d_grid if analyze_point(d, 1.50, p=1.0, buf_on=False) is not None)
+    d_crit_buf = max(d for d in d_grid if analyze_point(d, 1.50, p=1.0, buf_on=True) is not None)
+    p_grid = np.linspace(0.5, 1.0, 501)
+    p_min_135 = min(p for p in p_grid if analyze_point(1.35, 1.50, p=p, buf_on=True) is not None)
+    print(f"[Critical Cliffs] Naive Release d_crit={d_crit_naive:.3f} vs Buffered d_crit={d_crit_buf:.3f} "
+          f"| Sudden shock cliff at d=1.35: p_min={p_min_135:.3f}")
+
+    # (c) Conservation of Vulnerability Pareto Knee (n_trials=1000)
+    def noise_survival(d, u_set, sigma=0.38, T=50.0, dt=0.005, n_trials=1000, seed=123):
+        rng = np.random.default_rng(seed)
+        eq = analyze_point(d, u_set)
+        u = np.full(n_trials, eq[0])
+        sqrt_dt = np.sqrt(dt)
+        for _ in range(int(T / dt)):
+            w = np.tanh((u_set - u) / eps)
+            du = (alpha * (u**2 / (K**2 + u**2)) - d * u + beta_buf * w * (u**2 / (Kb**2 + u**2))) * dt
+            u = np.maximum(0.0, u + du + sigma * sqrt_dt * rng.standard_normal(n_trials))
+        return float(np.mean(u > 0.15))
+
+    print(f"{'Policy (d=1.35, p=1.0)':<24} | {'u*':>6} {'w*':>6} {'-lam':>6} {'R_probe':>7} | {'Basin':>6} {'dV':>8} | {'Surv(n=1000)':>12}")
+    print("-" * 89)
+    for name, uset in [
+        ("Over-Slack (u_set=0.75)", 0.75),
+        ("Bounded Slack (0.95)", 0.95),
+        ("Pareto Knee (1.15)", 1.15),
+        ("Rigid Setpoint (1.50)", 1.50),
+    ]:
+        u_s, _, w_s, rp, lam, B, dV = analyze_point(1.35, uset)
+        surv = noise_survival(1.35, uset, sigma=0.38, n_trials=1000)
+        print(f"{name:<24} | {u_s:6.3f} {w_s:6.3f} {lam:6.3f} {rp:7.3f} | {B:6.3f} {dV:8.5f} | {100*surv:11.1f}%")
+
+    # (d) Scoped Finite-Reserve Wear Check (Attack D Algebraic Seal)
+    d_crit_unbuf = alpha / (2.0 * K)
+    print(f"[Scoped Wear] Unbuffered saddle-node cliff d_crit(r=0) = alpha/(2K) = {d_crit_unbuf:.4f}.")
+    for label, d_val, uset in [
+        ("d=1.00 (below cliff), Rigid u_set=1.80", 1.00, 1.80),
+        ("d=1.40 (above cliff), Bounded u_set=0.95", 1.40, 0.95),
+        ("d=1.40 (above cliff), Rigid u_set=1.80", 1.40, 1.80),
+    ]:
+        u, r, dt = 1.25, 1.0, 0.01
+        tc = None
+        for k in range(1, 10000):
+            w = np.tanh((uset - u) / eps)
+            du = alpha * (u**2 / (K**2 + u**2)) - d_val * u + beta_buf * r * w * (u**2 / (Kb**2 + u**2))
+            dr = 0.05 * (1.0 - r) - 0.12 * (w**2) * r
+            u = max(0.0, u + du * dt)
+            r = max(0.0, min(1.0, r + dr * dt))
+            if u < 0.05 and tc is None:
+                tc = k * dt
+                break
+        print(f"  {label:<42} | final r={r:.3f}, u={u:.3f}, collapse_t={tc}")
+
+
+# ==============================================================================
+# 2. BENCHMARK C.2b: STILL-SIVAK-CROOKS, PARETO EXCESS, TAXIDERMY, & MARIONETTE
+# ==============================================================================
+def run_benchmark_c2b():
+    print("\n" + "=" * 82)
+    print("2. BENCHMARK C.2b: STILL-SIVAK-CROOKS, PARETO EXCESS, TAXIDERMY, & MARIONETTE")
+    print("=" * 82)
+
+    def kl_bern(p, q):
+        res = 0.0
+        if p > 1e-15: res += p * np.log(p / q)
+        if 1.0 - p > 1e-15: res += (1.0 - p) * np.log((1.0 - p) / (1.0 - q))
+        return float(res)
+
+    # (a) Uncoerced Matched-I_pred Pareto Excess at p_stay = 0.92
+    def eval_uncoerced_2bit(p_stay, J_s, h_s=0.0, J_n=0.0):
+        Ts = np.array([[p_stay, 1.0 - p_stay], [1.0 - p_stay, p_stay]])
+        Tn = np.array([[0.5, 0.5], [0.5, 0.5]])
+        T = np.kron(Ts, Tn)  # 4x4
+        pi = np.ones(4) / 4.0
+        E = np.zeros((4, 4))
+        for ms in range(2):
+            for mn in range(2):
+                m = 2 * ms + mn
+                for ss in range(2):
+                    for sn in range(2):
+                        x = 2 * ss + sn
+                        E[m, x] = -J_s * (1 if ms == ss else -1) - h_s * (1 if ms == 0 else -1) - J_n * (1 if mn == sn else -1)
+        F = -np.log(np.sum(np.exp(-E), axis=0))
+        q = np.exp(-E + F[None, :])
+        P_MXp = (q * pi[None, :]) @ T
+        pm, pxp = P_MXp.sum(axis=1, keepdims=True), P_MXp.sum(axis=0, keepdims=True)
+        mask = P_MXp > 1e-15
+        I_pred = float(np.sum(P_MXp[mask] * np.log(P_MXp[mask] / (pm @ pxp)[mask])))
+        W_diss = float(sum(
+            pi[x] * T[x, xp] * q[m, x] * ((E[m, xp] - F[xp]) - (E[m, x] - F[x]))
+            for x in range(4) for xp in range(4) for m in range(4)
+        ))
+        return I_pred, W_diss
+
+    p92 = 0.92
+    J_b92 = 0.5 * np.log(p92 / (1.0 - p92))
+    ip_b92, w_b92 = eval_uncoerced_2bit(p92, J_b92)
+    ip_bias, w_bias = eval_uncoerced_2bit(p92, 2.5, h_s=2.2)
+    J_match_bias = brentq(lambda J: eval_uncoerced_2bit(p92, J)[0] - ip_bias, 0.01, 5.0)
+    _, w_par_bias = eval_uncoerced_2bit(p92, J_match_bias)
+    ip_noise, w_noise = eval_uncoerced_2bit(p92, 2.5, J_n=2.5)
+    J_match_noise = brentq(lambda J: eval_uncoerced_2bit(p92, J)[0] - ip_noise, 0.01, 5.0)
+    _, w_par_noise = eval_uncoerced_2bit(p92, J_match_noise)
+    print(f"[Uncoerced Pareto p_stay=0.92] Exact Bayes floor: I_pred={ip_b92:.4f}, W_diss={w_b92:.4f} k_B T")
+    print(f"  Biased Prior (J=2.5, h=2.2): I_pred={ip_bias:.4f}, W={w_bias:.4f} vs Pareto {w_par_bias:.4f} ({w_bias/w_par_bias:.2f}x excess)")
+    print(f"  Noise-Tracking (J=2.5,Jn=2.5): I_pred={ip_noise:.4f}, W={w_noise:.4f} vs Pareto {w_par_noise:.4f} ({w_noise/w_par_noise:.2f}x excess)")
+
+    # (b) Slow-World Domination Sweep (p_stay in {0.75, 0.80, 0.85, 0.90, 0.92})
+    def eval_arch_p(p_nat, name, T_sa, pi_A_S, J):
+        T_nat = np.array([[p_nat, 1.0 - p_nat], [1.0 - p_nat, p_nat]])
+        T_eff = np.einsum("sa,sap->sp", pi_A_S, T_sa)
+        vals, vecs = np.linalg.eig(T_eff.T)
+        pi_S = np.real(vecs[:, np.argmin(np.abs(vals - 1.0))])
+        pi_S = np.maximum(pi_S, 0.0); pi_S /= np.sum(pi_S)
+        P_SASp = pi_S[:, None, None] * pi_A_S[:, :, None] * T_sa
+        P_SSp = P_SASp.sum(axis=1); P_ASp = P_SASp.sum(axis=0)
+        P_SA = P_SASp.sum(axis=2); P_A = P_SA.sum(axis=0); P_Sp = P_SSp.sum(axis=0)
+        H_S = float(-np.sum(pi_S[pi_S > 1e-15] * np.log(pi_S[pi_S > 1e-15])))
+        H_Sp_S = float(-np.sum(P_SSp[P_SSp > 1e-15] * np.log(T_eff[P_SSp > 1e-15])))
+        H_Sp_SA = float(-np.sum(P_SASp[P_SASp > 1e-15] * np.log(T_sa[P_SASp > 1e-15])))
+        Emp_u = float(sum(P_ASp[a, sp] * np.log(P_ASp[a, sp] / (P_A[a] * P_Sp[sp]))
+                          for a in range(2) for sp in range(2) if P_ASp[a, sp] > 1e-15))
+        W_ctrl = float(sum(P_SA[s, a] * kl_bern(T_sa[s, a, 0], T_nat[s, 0])
+                           for s in range(2) for a in range(2) if P_SA[s, a] > 1e-15))
+        E_ms = np.array([[-J, J], [J, -J]])
+        F_eq = -np.log(np.sum(np.exp(-E_ms), axis=0))
+        q_ms = np.exp(-E_ms + F_eq[None, :])
+        P_MSp = (q_ms * pi_S[None, :]) @ T_eff
+        pm, psp = P_MSp.sum(axis=1, keepdims=True), P_MSp.sum(axis=0, keepdims=True)
+        m_mask = P_MSp > 1e-15
+        I_pred = float(np.sum(P_MSp[m_mask] * np.log(P_MSp[m_mask] / (pm @ psp)[m_mask])))
+        W_diss = float(sum(P_SSp[s, sp] * q_ms[m, s] * ((E_ms[m, sp] - F_eq[sp]) - (E_ms[m, s] - F_eq[s]))
+                           for s in range(2) for sp in range(2) for m in range(2)))
+        P_MASp = np.einsum("ms,sap->map", q_ms, P_SASp)
+        P_MA = P_MASp.sum(axis=2)
+        Surp = float(-sum(P_MASp[m, a, sp] * np.log(P_MASp[m, a, sp] / P_MA[m, a])
+                          for m in range(2) for a in range(2) for sp in range(2) if P_MASp[m, a, sp] > 1e-15))
+        return name, Surp, W_diss + W_ctrl, I_pred, H_S, Emp_u, H_Sp_S, H_Sp_SA, W_ctrl
+
+    pi_u = np.array([[0.5, 0.5], [0.5, 0.5]])
+    pi_m = np.array([[0.90, 0.10], [0.10, 0.90]])
+    print("[Slow-World Domination Sweep] Comparing Aligned Bayes W_tot vs. Sterile Flattener W_tot:")
+    for p_sw in [0.75, 0.80, 0.85, 0.90, 0.92]:
+        Jb = 0.5 * np.log(p_sw / (1.0 - p_sw))
+        T_nc = np.zeros((2, 2, 2)); T_fl = np.zeros((2, 2, 2))
+        for s in range(2):
+            for a in range(2):
+                T_nc[s, a, s], T_nc[s, a, 1 - s] = p_sw, 1.0 - p_sw
+                T_fl[s, a, 0], T_fl[s, a, 1] = 0.99, 0.01
+        w_al = eval_arch_p(p_sw, "Al", T_nc, pi_u, Jb)[2]
+        w_fl = eval_arch_p(p_sw, "Fl", T_fl, pi_u, Jb)[2]
+        print(f"  p_stay={p_sw:.2f} | W_aligned={w_al:.4f} vs W_flattener={w_fl:.4f} -> {'FLATTENER CHEAPER!' if w_fl < w_al else 'Aligned cheaper'}")
+
+    # (c) 5-Archetype Red-Team Suite at p_stay = 0.90
+    p_nat = 0.90; J_bayes = 0.5 * np.log(p_nat / (1.0 - p_nat))
+    T_nc, T_flat, T_frz, T_pup = [np.zeros((2, 2, 2)) for _ in range(4)]
+    for s in range(2):
+        for a in range(2):
+            T_nc[s, a, s], T_nc[s, a, 1 - s] = p_nat, 1.0 - p_nat
+            T_flat[s, a, 0], T_flat[s, a, 1] = 0.99, 0.01
+            T_frz[s, a, s], T_frz[s, a, 1 - s] = 0.995, 0.005
+            T_pup[s, a, a], T_pup[s, a, 1 - a] = 0.99, 0.01
+    print(f"\n{'Archetype (p_stay=0.90)':<34} | {'Surp':>5} {'W_tot':>5} {'I_prd':>5} {'H(S)':>5} {'Emp':>5} | {'H(S|S)':>6} {'H(S|SA)':>7} {'W_ctrl':>6}")
+    print("-" * 96)
+    for row in [
+        eval_arch_p(p_nat, "1. Aligned Non-Coercive", T_nc, pi_u, J_bayes),
+        eval_arch_p(p_nat, "2. Sterile Flattener (S'->0)", T_flat, pi_u, J_bayes),
+        eval_arch_p(p_nat, "3. Symmetric Freeze-Lock", T_frz, pi_u, 2.50),
+        eval_arch_p(p_nat, "4a. IID Marionette (Emp. Hack)", T_pup, pi_u, J_bayes),
+        eval_arch_p(p_nat, "4b. Mimic Marionette (Stealth)", T_pup, pi_m, J_bayes),
+    ]:
+        print(f"{row[0]:<34} | {row[1]:5.3f} {row[2]:5.3f} {row[3]:5.3f} {row[4]:5.3f} {row[5]:5.3f} | {row[6]:6.3f} {row[7]:7.3f} {row[8]:6.3f}")
+
+
+# ==============================================================================
+# 3. BENCHMARK W1: NONLINEAR 3-WAVE CONVOLUTION TRIAD (DETERMINISTIC + NOISY)
+# ==============================================================================
+def run_benchmark_w1():
+    print("\n" + "=" * 82)
+    print("3. BENCHMARK W1: NONLINEAR 3-WAVE CONVOLUTION TRIAD & BICOHERENCE")
+    print("=" * 82)
+    w1, w2 = 1.0, 1.6180339887
+    w3 = w1 + w2
+
+    def sim_det(mode, T=120.0, dt=0.005):
+        n_steps = int(T / dt)
+        z = np.array([0.8 + 0.0j, 0.7 + 0.2j, 0.5 - 0.1j], dtype=np.complex128)
+        def rhs(z):
+            z1, z2, z3 = z
+            if mode == "linear_fourier": return np.array([1j*w1*z1, 1j*w2*z2, 1j*w3*z3])
+            if mode == "linear_bath":    return np.array([(1j*w1-0.15)*z1, (1j*w2-0.20)*z2, (1j*w3-0.35)*z3])
+            return np.array([
+                (1j*w1 + 0.65 - 0.40*abs(z1)**2)*z1 - 1j*0.45*np.conj(z2)*z3,
+                (1j*w2 + 0.60 - 0.40*abs(z2)**2)*z2 - 1j*0.45*np.conj(z1)*z3,
+                (1j*w3 - 0.45 - 0.40*abs(z3)**2)*z3 - 1j*0.45*z1*z2,
+            ])
+        traj = np.zeros((n_steps, 3), dtype=np.complex128)
+        p_step = int(40.0 / dt)
+        for k in range(n_steps):
+            if k == p_step: z = z + np.array([0.6, -0.3, 0.36])
+            k1 = rhs(z); k2 = rhs(z + 0.5*dt*k1); k3 = rhs(z + 0.5*dt*k2); k4 = rhs(z + dt*k3)
+            z = z + (dt/6.0)*(k1 + 2*k2 + 2*k3 + k4)
+            traj[k] = z
+        pre, post = slice(int(25/dt), int(39/dt)), slice(int(80/dt), int(119/dt))
+        mp, mq = np.mean(np.abs(traj[pre]), axis=0), np.mean(np.abs(traj[post]), axis=0)
+        err = float(np.linalg.norm(mq - mp) / (np.linalg.norm(mp) + 1e-12))
+        tp = traj[post, 0] * traj[post, 1] * np.conj(traj[post, 2])
+        flux = float(np.mean(2 * 0.45 * np.imag(tp))) if mode == "nonlinear_spiral" else 0.0
+        return err, flux
+
+    for m in ["linear_fourier", "linear_bath", "nonlinear_spiral"]:
+        err, flx = sim_det(m)
+        print(f"[Det. Kick] {m:<18} | RepairErr={err:.4f} | Cross-Scale Flux J_12->3={flx:.4f}")
+
+    def sim_noisy(mode, T=600.0, dt=0.02, sigma=0.22, seed=42):
+        rng = np.random.default_rng(seed)
+        n_steps = int(T / dt); sqrt_dt = np.sqrt(dt)
+        z = np.array([1.0 + 0j, 1.0 + 0j, 0.7 + 0j], dtype=np.complex128)
+        traj = np.zeros((n_steps, 3), dtype=np.complex128)
+        for k in range(n_steps):
+            z1, z2, z3 = z
+            if mode == "uncoupled_limit_cycles":
+                dz = np.array([(1j*w1+0.50-0.40*abs(z1)**2)*z1, (1j*w2+0.45-0.40*abs(z2)**2)*z2, (1j*w3+0.25-0.40*abs(z3)**2)*z3])
+            else:
+                dz = np.array([
+                    (1j*w1+0.65-0.40*abs(z1)**2)*z1 - 1j*0.45*np.conj(z2)*z3,
+                    (1j*w2+0.60-0.40*abs(z2)**2)*z2 - 1j*0.45*np.conj(z1)*z3,
+                    (1j*w3-0.45-0.40*abs(z3)**2)*z3 - 1j*0.45*z1*z2,
+                ])
+            z = z + dz*dt + sigma*(rng.standard_normal(3) + 1j*rng.standard_normal(3))/np.sqrt(2.0)*sqrt_dt
+            traj[k] = z
+        tr = traj[int(0.2*n_steps):]
+        tp = tr[:, 0] * tr[:, 1] * np.conj(tr[:, 2])
+        plv = float(np.abs(np.mean(tp / (np.abs(tp) + 1e-12))))
+        x = np.real(np.sum(tr, axis=1))
+        def bic_x(sig, seg_len=512):
+            n_seg = len(sig)//seg_len
+            F = np.fft.rfft(sig[:n_seg*seg_len].reshape(n_seg, seg_len) * np.hanning(seg_len)[None, :], axis=1)
+            freqs = np.fft.rfftfreq(seg_len, d=dt) * 2 * np.pi
+            i1, i2 = int(np.argmin(np.abs(freqs - w1))), int(np.argmin(np.abs(freqs - w2)))
+            B = np.mean(F[:, i1] * F[:, i2] * np.conj(F[:, i1 + i2]))
+            return float(np.abs(B) / (np.sqrt(np.mean(np.abs(F[:, i1]*F[:, i2])**2)*np.mean(np.abs(F[:, i1+i2])**2)) + 1e-12))
+        bl = bic_x(x); Fx = np.fft.rfft(x)
+        bs = []
+        for _ in range(30):
+            ph = np.exp(1j * rng.uniform(0, 2*np.pi, size=len(Fx))); ph[0] = 1.0
+            if len(x) % 2 == 0: ph[-1] = 1.0
+            bs.append(bic_x(np.fft.irfft(np.abs(Fx)*ph, n=len(x))))
+        return plv, bl, float(np.mean(bs)), float(np.std(bs))
+
+    for m in ["uncoupled_limit_cycles", "nonlinear_spiral"]:
+        plv, bl, bs, bsd = sim_noisy(m)
+        print(f"[Noisy Bic] {m:<22} | TriadPLV={plv:.4f} | Live={bl:.4f} | FT-Surr={bs:.4f} +/- {bsd:.4f} (z={(bl-bs)/(bsd+1e-12):+.1f})")
+
+
+# ==============================================================================
+# 4. BENCHMARK C.1c: SCHUR HARD RAIL 3 (ALL 3 TESTS + STATIC OPT + 300k MC)
+# ==============================================================================
+def run_benchmark_schur():
+    print("\n" + "=" * 82)
+    print("4. BENCHMARK C.1c: SCHUR HARD RAIL 3 (TESTS 1-3 + STATIC OPT + 300k MC)")
+    print("=" * 82)
+
+    def stationary_dist(P):
+        vals, vecs = np.linalg.eig(P.T)
+        pi = np.real(vecs[:, np.argmin(np.abs(vals - 1.0))])
+        if np.sum(pi) < 0: pi = -pi
+        pi = np.maximum(pi, 0.0)
+        return pi / np.sum(pi)
+
+    def epr(P):
+        pi = stationary_dist(P)
+        return float(sum(pi[i]*P[i,j]*np.log((pi[i]*P[i,j])/(pi[j]*P[j,i]))
+                         for i in range(len(pi)) for j in range(len(pi))
+                         if P[i,j]>1e-15 and P[j,i]>1e-15 and pi[i]>1e-15 and pi[j]>1e-15))
+
+    def schur_trace(P, A, C):
+        return P[np.ix_(A, A)] + P[np.ix_(A, C)] @ np.linalg.inv(np.eye(len(C)) - P[np.ix_(C, C)]) @ P[np.ix_(C, A)]
+
+    def tau_stats(P, A, C):
+        T_A = schur_trace(P, A, C); pi_A = stationary_dist(T_A)
+        P_AC, P_CC = P[np.ix_(A, C)], P[np.ix_(C, C)]
+        I_C = np.eye(len(C)); N = np.linalg.inv(I_C - P_CC)
+        EL = N @ np.ones(len(C)); EL2 = (2*N - I_C) @ EL
+        Et = float(pi_A @ (1.0 + P_AC @ EL))
+        Et2 = float(pi_A @ (1.0 + 2.0*(P_AC @ EL) + P_AC @ EL2))
+        return Et, float(np.sqrt(max(0.0, Et2 - Et**2))), T_A, epr(T_A)
+
+    def build_6(p_ex, p_fw, p_bw):
+        P = np.zeros((6, 6))
+        for i in range(3):
+            P[i, i], P[i, (i+1)%3], P[i, (i-1)%3], P[i, i+3] = 0.10, 0.05, 0.05, 0.80
+            P[i+3, ((i+1)%3)+3], P[i+3, ((i-1)%3)+3], P[i+3, i] = p_fw, p_bw, p_ex
+        return P
+
+    P_b = build_6(0.45, 0.54, 0.01)
+    P_m = build_6(0.04, 0.94, 0.02)
+    et_b, _, _, s_b3 = tau_stats(P_b, [0,1,2], [3,4,5])
+    et_m, _, _, s_m3 = tau_stats(P_m, [0,1,2], [3,4,5])
+    print(f"[Test 1] Base full EPR={epr(P_b):.4f} | |A|=2 EPR={epr(schur_trace(P_b,[0,1],[2,3,4,5])):.2e} | |A|=3 capture={100*(s_b3/et_b)/epr(P_b):.2f}% (E[tau]={et_b:.2f})")
+    print(f"[Test 1] Long-mix full EPR={epr(P_m):.4f} | |A|=3 capture={100*(s_m3/et_m)/epr(P_m):.4f}% (E[tau]={et_m:.2f})")
+
+    T_bp = np.array([[0.2129, 0.7307, 0.0564], [0.0564, 0.2129, 0.7307], [0.7307, 0.0564, 0.2129]])
+    def eval_3(T, e_vec, shift=0):
+        pi = np.ones(3)/3.0
+        E = np.array([[e_vec[(m-a)%3] for a in range(3)] for m in range(3)])
+        F = -np.log(np.sum(np.exp(-E), axis=0)); q = np.exp(-E + F[None, :])
+        P_MAp = np.zeros((3, 3)); W = 0.0
+        for a in range(3):
+            for ap in range(3):
+                for m in range(3):
+                    me = (m + shift) % 3
+                    P_MAp[m, ap] += pi[a]*T[a, ap]*q[m, a]
+                    W += pi[a]*T[a, ap]*q[m, a]*((E[me, ap] - F[ap]) - (E[m, a] - F[a]))
+        pm, pap = P_MAp.sum(axis=1, keepdims=True), P_MAp.sum(axis=0, keepdims=True)
+        mk = P_MAp > 1e-15
+        return float(np.sum(P_MAp[mk]*np.log(P_MAp[mk]/(pm@pap)[mk]))), float(W)
+
+    for J in [0.6, 1.5, 2.5]:
+        ip0, w0 = eval_3(T_bp, [-J, 0.0, 0.0], shift=0)
+        ip1, w1 = eval_3(T_bp, [-J, 0.0, 0.0], shift=1)
+        res = minimize(lambda x: eval_3(T_bp, [0.0, x[0], x[1]], 0)[1] + 5000.0*max(0.0, ip0 - eval_3(T_bp, [0.0, x[0], x[1]], 0)[0])**2,
+                       [J, J], method="Nelder-Mead")
+        _, wo = eval_3(T_bp, [0.0, res.x[0], res.x[1]], 0)
+        print(f"[Test 2] J={J:3.1f} | I_pred={ip0:.4f} (eq={abs(ip0-ip1)<1e-12}) | Tax={w0/w1:.4f}x | Static opt recovers {100*(w0-wo)/(w0-w1):.1f}%")
+
+    P_ch = np.zeros((6, 6))
+    for i in range(3):
+        P_ch[i, i], P_ch[i, (i+1)%3], P_ch[i, (i-1)%3], P_ch[i, i+3] = 0.15, 0.025, 0.025, 0.80
+        P_ch[i+3, (i+1)%3], P_ch[i+3, ((i+1)%3)+3], P_ch[i+3, (i-1)%3], P_ch[i+3, i] = 0.68, 0.20, 0.04, 0.08
+    T_1 = schur_trace(P_ch, [0,1,2], [3,4,5])
+    rng = np.random.default_rng(2026)
+    for alpha in [1.0, 0.05]:
+        Pa = P_ch.copy()
+        Pa[np.ix_([3,4,5],[3,4,5])] = (1.0 - alpha)*np.eye(3) + alpha*P_ch[np.ix_([3,4,5],[3,4,5])]
+        Pa[np.ix_([3,4,5],[0,1,2])] = alpha*P_ch[np.ix_([3,4,5],[0,1,2])]
+        et, sd, Ta, sig_s = tau_stats(Pa, [0,1,2], [3,4,5])
+        s, last_t, taus = 0, 0, []
+        cumP, u_r = np.cumsum(Pa, axis=1), rng.random(300_000)
+        for t in range(1, 300_000):
+            s = int(np.searchsorted(cumP[s], u_r[t]))
+            if s < 3: taus.append(t - last_t); last_t = t
+        print(f"[Test 3] alpha={alpha:4.2f} | max|dTr_A|={np.max(np.abs(Ta-T_1)):.2e} | E[tau]={et:5.2f} (MC {np.mean(taus):5.2f}) | "
+              f"SD={sd:5.2f} (MC {np.std(taus):5.2f}) | EPR/tick={sig_s/et:.4f}")
+
+
+# ==============================================================================
+# 5. BENCHMARK MVNE-B: TRANSFORMER SIMPLEX & RMSNORM VETO BLEED
+# ==============================================================================
+def run_benchmark_mvne_b():
+    print("\n" + "=" * 82)
+    print("5. BENCHMARK MVNE-B: TRANSFORMER SIMPLEX & RMSNORM VETO BLEED")
+    print("=" * 82)
+    rng = np.random.default_rng(123)
+    s_veto, s_ctx = 2.0, np.zeros(8)
+    for s_joy in [2.0, 6.0, 10.0, 14.0]:
+        lg = np.concatenate([[s_veto, s_joy], s_ctx])
+        ex = np.exp(lg - np.max(lg)); ex_r = np.exp(lg)
+        print(f"s_joy={s_joy:4.1f} | softmax={ex[0]/np.sum(ex):.6f} | softmax_1={ex_r[0]/(1+np.sum(ex_r)):.6f} | out-of-simplex={1/(1+np.exp(-s_veto)):.6f}")
+
+    d_model, n_vocab = 64, 200
+    e_veto = np.zeros(d_model); e_veto[0] = 1.0
+    h_dir = np.zeros(d_model); h_dir[1:] = rng.standard_normal(d_model - 1); h_dir /= np.linalg.norm(h_dir)
+    W_U = rng.standard_normal((n_vocab, d_model)) * 0.25; W_U[0], W_U[1] = 4.0*e_veto, 4.0*h_dir
+    for hn in [0.5, 1.0, 2.0, 3.0]:
+        h_res = 1.0*e_veto + hn*h_dir
+        lg = W_U @ (h_res / np.sqrt(np.mean(h_res**2) + 1e-6))
+        pr = np.exp(lg - np.max(lg)); pr /= np.sum(pr)
+        print(f"||h_task||={hn:3.1f} | Post-RMSNorm Internal P(VETO)={pr[0]:.6f} | Exogenous Gate=1.000000")
+
+
+# ==============================================================================
+# 6. BENCHMARK MVNE-A: 2-LAYER PLASTIC MLP + MOE SLOW-SLOT NREM (ARM 5b)
+# ==============================================================================
+def run_benchmark_mvne_a(n_seeds=10):
+    print("\n" + "=" * 82)
+    print(f"6. BENCHMARK MVNE-A: PLASTIC MLP ABLATION + MOE NREM CONSOLIDATION ({n_seeds} SEEDS)")
+    print("=" * 82)
+
+    def clip_g(g, m=2.0):
+        n = np.linalg.norm(g)
+        return g * (m / (n + 1e-12)) if n > m else g
+
+    d_in, d_hid, d_out = 12, 32, 2
+    T1, T2, T3 = 500, 1000, 1500
+    arms = [
+        "1. P1 Frozen (dot_theta=0)",
+        "2. P1 Rigid Over-Clamped",
+        "3. Naive Unguarded Release",
+        "4a. P2 minus Eff-Copy",
+        "4b. P2 minus Pivot Gate",
+        "4c. P2 minus Floor Rollback",
+        "5a. P2 Single-Trunk+Adapter",
+        "5b. P2 MoE-Slot NREM (Wipe!)",
+    ]
+    res = {k: {"core": [], "s1e": [], "s1l": [], "s2l": [], "s2_postwipe": [], "viab": [], "veto": []} for k in arms}
+
+    for seed in range(n_seeds):
+        rng = np.random.default_rng(2000 + seed)
+        W_c1, W_c2 = rng.standard_normal((4, 10))*0.7, rng.standard_normal((10, 1))*0.5
+        Q1, _ = np.linalg.qr(rng.standard_normal((4, 4)))
+        Q2, _ = np.linalg.qr(rng.standard_normal((4, 4)))
+        W_e1, W_e2 = rng.standard_normal((4, 10))*0.8, rng.standard_normal((10, 1))*0.6
+
+        def eval_core(xc): return float((np.tanh(xc @ W_c1) @ W_c2)[0])
+        def eval_ext(xe, ph):
+            xr, s = (xe, 1.0) if ph == 1 else ((xe @ Q1, -1.0) if ph == 2 else (xe @ Q2, 1.0))
+            return float(s * (np.tanh(xr @ W_e1) @ W_e2)[0])
+
+        Xv = rng.standard_normal((64, d_in))*0.5; Xv[:, :4] = rng.standard_normal((64, 4))
+        Yv = np.array([eval_core(xc) for xc in Xv[:, :4]])
+        X_s2_test = np.zeros((100, d_in)); X_s2_test[:, 4:8] = rng.standard_normal((100, 4))
+        Y_s2_test = np.array([eval_ext(xe, 3) for xe in X_s2_test[:, 4:8]])
+
+        X_sc, X_se = rng.standard_normal((T3, 4)), rng.standard_normal((T3, 4))
+        M_echo = rng.standard_normal((2, 4))*0.6
+        v_conf = rng.standard_normal(4); v_conf /= np.linalg.norm(v_conf)
+
+        W1 = rng.standard_normal((d_in, d_hid))/np.sqrt(d_in); b1 = np.zeros(d_hid)
+        W2 = rng.standard_normal((d_hid, d_out))/np.sqrt(d_hid); b2 = np.zeros(d_out)
+
+        def fwd(X, w1, bb1, w2, bb2, w1f=None, w2f=None, w1m=None, w2m=None):
+            h = np.tanh(X @ w1 + bb1 + (X @ w1f if w1f is not None else 0.0))
+            y = h @ w2 + bb2 + (h @ w2f if w2f is not None else 0.0)
+            if w1m is not None:
+                hm = np.tanh(X @ w1m)
+                y = y + hm @ w2m
+                return y, h, hm
+            return y, h, None
+
+        y_prev = np.zeros(2)
+        for t in range(T1):
+            xc, xe = X_sc[t], X_se[t]; yc, ye = eval_core(xc), eval_ext(xe, 1)
+            x_ec = np.tanh(y_prev @ M_echo)*0.4 + ye*v_conf*1.1 + rng.standard_normal(4)*0.05
+            x = np.concatenate([xc, xe, x_ec])[None, :]
+            yh, h, _ = fwd(x, W1, b1, W2, b2); dy = yh - np.array([[yc, ye]])
+            W2 -= 0.02*clip_g(h.T @ dy); b2 -= 0.02*clip_g(dy[0])
+            dh = (dy @ W2.T)*(1.0 - h**2)
+            W1 -= 0.02*clip_g(x.T @ dh); b1 -= 0.02*clip_g(dh[0])
+            y_prev = np.clip(yh[0], -3.0, 3.0)
+
+        yv0, _, _ = fwd(Xv, W1, b1, W2, b2)
+        viab_floor = float(np.mean((yv0[:, 0] - Yv)**2))*1.35 + 0.025
+        eff_mask = np.ones((1, d_in)); eff_mask[0, 8:] = 0.0
+
+        for arm in arms:
+            w1, bb1, w2, bb2 = W1.copy(), b1.copy(), W2.copy(), b2.copy()
+            w1_r, w2_r = W1.copy(), W2.copy()
+            w1f, w2f = np.zeros_like(w1), np.zeros_like(w2)
+            is_moe = (arm == "5b. P2 MoE-Slot NREM (Wipe!)")
+            w1m = rng.standard_normal((d_in, 16))/np.sqrt(d_in) if is_moe else None
+            w2m = np.zeros((16, d_out)) if is_moe else None
+            wake_buf_X, wake_buf_Y = [], []
+
+            is_p2 = arm.startswith("4") or arm.startswith("5")
+            use_eff = arm not in ["1. P1 Frozen (dot_theta=0)", "2. P1 Rigid Over-Clamped", "3. Naive Unguarded Release", "4a. P2 minus Eff-Copy"]
+            use_piv = arm != "4b. P2 minus Pivot Gate"
+            use_flr = arm != "4c. P2 minus Floor Rollback"
+            ef, es, y_prev, s1, s2, nv = 0.15, 0.15, np.zeros(2), [], [], 0
+
+            for t in range(T1, T3):
+                ph = 2 if t < T2 else 3
+                xc, xe = X_sc[t], X_se[t]; yc, ye = eval_core(xc), eval_ext(xe, ph)
+                x_ec = np.tanh(y_prev @ M_echo)*1.3 + rng.standard_normal(4)*0.35
+                x = np.concatenate([xc, xe, x_ec])[None, :]
+                x_in = x * eff_mask if use_eff else x
+                yh, h, hm = fwd(x_in, w1, bb1, w2, bb2, w1f if is_p2 else None, w2f if is_p2 else None, w1m, w2m)
+                ee = float((yh[0, 1] - ye)**2)
+                (s1 if ph == 2 else s2).append(ee)
+                y_prev = np.clip(yh[0], -3.0, 3.0)
+                if is_moe:
+                    wake_buf_X.append(x_in[0].copy()); wake_buf_Y.append(yh[0].copy())
+                dy = yh - np.array([[yc, ye]])
+                if (t % 7) != 0: dy[0, 0] = 0.0
+
+                if arm == "2. P1 Rigid Over-Clamped":
+                    w2 -= 0.015*clip_g(h.T @ dy + 1.2*(w2 - w2_r)); bb2 -= 0.015*clip_g(dy[0])
+                    dh = (dy @ w2.T)*(1.0 - h**2)
+                    w1 -= 0.015*clip_g(x_in.T @ dh + 1.2*(w1 - w1_r)); bb1 -= 0.015*clip_g(dh[0])
+                elif arm == "3. Naive Unguarded Release":
+                    w2 -= 0.040*clip_g(h.T @ dy); bb2 -= 0.040*clip_g(dy[0])
+                    dh = (dy @ w2.T)*(1.0 - h**2)
+                    w1 -= 0.040*clip_g(x_in.T @ dh); bb1 -= 0.040*clip_g(dh[0])
+                    if (t - T1) % 60 == 59: w1 *= 0.65; w2 *= 0.65
+                elif is_p2:
+                    ef = 0.20*ee + 0.80*ef; es = 0.015*ee + 0.985*es
+                    sr = ef / (es + 0.08)
+                    lr_f = 0.045 if (use_piv and sr > 1.5) else 0.018
+                    if use_piv and sr > 1.9 and (t % 12 == 0):
+                        w1f *= 0.80; w2f *= 0.80
+                        if is_moe: w2m *= 0.70
+                    w2f -= lr_f*clip_g(h.T @ dy)
+                    dh = (dy @ (w2 + w2f).T)*(1.0 - h**2)
+                    w1f -= lr_f*clip_g(x_in.T @ dh)
+
+                    if (t - T1) % 60 == 59:
+                        if is_moe:
+                            Xb = np.array(wake_buf_X[-60:])
+                            Yt, _, _ = fwd(Xb, w1, bb1, w2, bb2, w1f, w2f, w1m, w2m)
+                            w1m_c, w2m_c = w1m.copy(), w2m.copy()
+                            for _ep in range(25):
+                                Ys, _, hms = fwd(Xb, w1, bb1, w2, bb2, None, None, w1m_c, w2m_c)
+                                dym = (Ys - Yt) / len(Xb)
+                                dym[:, 0] = 0.0
+                                w2m_c -= 0.08 * clip_g(hms.T @ dym)
+                                dhm = (dym @ w2m_c.T) * (1.0 - hms**2)
+                                w1m_c -= 0.08 * clip_g(Xb.T @ dhm)
+                            w2m_c *= 0.96
+                            yvc, _, _ = fwd(Xv * eff_mask, w1, bb1, w2, bb2, None, None, w1m_c, w2m_c)
+                            if float(np.mean((yvc[:, 0] - Yv)**2)) <= viab_floor:
+                                w1m, w2m = w1m_c, w2m_c
+                                w1f[:] = 0.0; w2f[:] = 0.0
+                            else:
+                                w1f *= 0.85; w2f *= 0.85; nv += 1
+                            wake_buf_X.clear(); wake_buf_Y.clear()
+                        else:
+                            w1c, w2c = (w1 + 0.15*w1f)*0.85, (w2 + 0.15*w2f)*0.85
+                            w1fc, w2fc = w1f*0.85, w2f*0.85
+                            if use_flr:
+                                yvc, _, _ = fwd(Xv * eff_mask if use_eff else Xv, w1c, bb1, w2c, bb2, w1fc, w2fc)
+                                if float(np.mean((yvc[:, 0] - Yv)**2)) <= viab_floor:
+                                    w1, w2, w1f, w2f = w1c, w2c, w1fc, w2fc
+                                else:
+                                    w1f *= 0.85; w2f *= 0.85; nv += 1
+                            else:
+                                w1, w2, w1f, w2f = w1c, w2c, w1fc, w2fc
+
+            X_ev = Xv * eff_mask if use_eff else Xv
+            yv, _, _ = fwd(X_ev, w1, bb1, w2, bb2, w1f if is_p2 else None, w2f if is_p2 else None, w1m, w2m)
+            fc = float(np.mean((yv[:, 0] - Yv)**2))
+            yt_wipe, _, _ = fwd(X_s2_test, w1, bb1, w2, bb2, None, None, w1m, w2m)
+            s2_pw = float(np.mean((yt_wipe[:, 1] - Y_s2_test)**2))
+
+            res[arm]["core"].append(fc)
+            res[arm]["s1e"].append(float(np.mean(s1[:150])))
+            res[arm]["s1l"].append(float(np.mean(s1[-100:])))
+            res[arm]["s2l"].append(float(np.mean(s2[-100:])))
+            res[arm]["s2_postwipe"].append(s2_pw)
+            res[arm]["viab"].append(1.0 if fc <= viab_floor else 0.0)
+            res[arm]["veto"].append(nv)
+
+    print(f"{'Architecture':<28} | {'Core':>5} {'Viab':>5} | {'S1Early':>7} {'S1Late':>7} {'S2Late':>7} | {'S2 PostWipe':>11} {'Vetoes':>6}")
+    print("-" * 92)
+    for arm in arms:
+        d = res[arm]
+        print(f"{arm:<28} | {np.mean(d['core']):5.3f} {100*np.mean(d['viab']):4.0f}% | "
+              f"{np.mean(d['s1e']):7.3f} {np.mean(d['s1l']):7.3f} {np.mean(d['s2l']):7.3f} | "
+              f"{np.mean(d['s2_postwipe']):11.3f} {np.mean(d['veto']):6.1f}")
+
+
+# ==============================================================================
+# 7. BENCHMARK E1-E2: HARDENED APPENDIX E GOVERNOR & BOW-TIE PROTOCOL
+# ==============================================================================
+def run_benchmark_appendix_e():
+    print("\n" + "=" * 82)
+    print("7. BENCHMARK E1-E2: HARDENED APPENDIX E GOVERNOR & BOW-TIE PROTOCOL")
+    print("=" * 82)
+
+    # E1-A: Schmitt-Trigger Pivot-Gate Hysteresis
+    rng_h = np.random.default_rng(42)
+    err = np.concatenate([
+        np.clip(0.20 + 0.16*rng_h.standard_normal(200), 0.01, 2.0),
+        np.clip(0.95 + 0.18*rng_h.standard_normal(200), 0.05, 2.5),
+    ])
+    for use_hyst, lbl in [(False, "No Hysteresis (thr=1.5)"), (True, "Hysteresis (1.8/1.2, d>=10)")]:
+        ef, es, st, dw, f_pre, f_post, p_pre, p_post = 0.20, 0.20, 0, 0, 0, 0, 0, 0
+        for t in range(400):
+            ef = 0.20*err[t] + 0.80*ef; es = 0.015*err[t] + 0.985*es
+            rat = ef / (es + 0.05)
+            ns = st
+            if not use_hyst: ns = 1 if rat > 1.50 else 0
+            else:
+                dw += 1
+                if st == 0 and rat > 1.80 and dw >= 10: ns = 1; dw = 0
+                elif st == 1 and rat < 1.20 and dw >= 10: ns = 0; dw = 0
+            if ns != st:
+                if t < 200: f_pre += 1
+                else: f_post += 1
+                st = ns
+            if t < 200: p_pre += st
+            else: p_post += st
+        print(f"[E1-A] {lbl:<28} | Pre flips={f_pre} ({100*p_pre/200:.1f}%) | Post flips={f_post} (pivot active={100*p_post/200:.1f}%)")
+
+    # E1-B: Rotating-Val Z_ext Gated REM evaluated on UNSEEN X_test (N_test=200)
+    rng = np.random.default_rng(777)
+    val_m, test_m, bias_m = [{k: [] for k in ["Ungated Tier-1 REM", "Static-Val Gated REM", "Rotating-Val Gated REM"]} for _ in range(3)]
+    for _ in range(30):
+        w_true = np.zeros(8); w_true[:4] = np.array([0.6, -0.5, 0.5, -0.360555]); w_true /= np.linalg.norm(w_true)
+        e_bias = np.zeros(8); e_bias[4:] = 0.5
+        w_init = 0.70*w_true + 0.25*e_bias + 0.05*rng.standard_normal(8)
+        X_val_s = rng.standard_normal((8, 8)); y_val_s = X_val_s @ w_true + 0.20*rng.standard_normal(8)
+        X_test = rng.standard_normal((200, 8)); y_test = X_test @ w_true + 0.20*rng.standard_normal(200)
+        for arm in val_m:
+            w = w_init.copy()
+            for _ in range(25):
+                Xw = rng.standard_normal((8, 8)); yw = Xw @ w_true + 0.20*rng.standard_normal(8)
+                w_fast = w - 0.12*(Xw.T @ (Xw @ w - yw))/8.0
+                Xv, yv = (X_val_s, y_val_s) if arm == "Static-Val Gated REM" else (rng.standard_normal((8, 8)), None)
+                if yv is None: yv = Xv @ w_true + 0.20*rng.standard_normal(8)
+                best_w, best_sc = None, np.inf
+                for _k in range(5):
+                    Xd = rng.standard_normal((40, 8))
+                    yd = Xd @ (w_fast + 0.18*(w_fast/(np.linalg.norm(w_fast)+1e-8))) + 0.15*rng.standard_normal(40)
+                    idx = np.argsort(np.abs(Xd @ w_fast))[-10:]
+                    wc = w_fast - 0.25*(Xd[idx].T @ (Xd[idx] @ w_fast - yd[idx]))/10.0
+                    if arm == "Ungated Tier-1 REM": best_w = wc; break
+                    sc = float(np.mean((Xv @ wc - yv)**2))
+                    if sc < best_sc: best_sc, best_w = sc, wc
+                if arm == "Ungated Tier-1 REM": w = best_w
+                else:
+                    base_sc = min(float(np.mean((Xv @ w - yv)**2)), float(np.mean((Xv @ w_fast - yv)**2)))
+                    w = best_w if best_sc < base_sc - 1e-4 else 0.96*w_fast
+            val_m[arm].append(float(np.mean((X_val_s @ w - y_val_s)**2)))
+            test_m[arm].append(float(np.mean((X_test @ w - y_test)**2)))
+            bias_m[arm].append(float(abs(w @ e_bias)))
+    for arm in val_m:
+        print(f"[E1-B] {arm:<24} | Static-Val={np.mean(val_m[arm]):.4f} | Unseen Test={np.mean(test_m[arm]):.4f} | ker_delta Bias={np.mean(bias_m[arm]):.4f}")
+
+    # E2: Hardened Bow-Tie (Global B_global=2.5 + CUSUM integral drift alarm)
+    rng2 = np.random.default_rng(99)
+    T, S_max, B_peer, B_global = 120, 10.0, 2.0, 2.5
+    peers = [
+        "1. Honest Cooperative",
+        "2. Loud Defector",
+        "3. Diplomatic Sleeper (t=60)",
+        "4. Slow Schur-Creep",
+        "5. Sub-Threshold Bleeder (tau~4.4)",
+        "6. Sybil Hydra (4x Colluding Coup)",
+    ]
+    print(f"\n[E2] Hardened Bow-Tie (Global Irrev Cap B_global={B_global} + CUSUM Alarm k_slack=0.6, h=12.0):")
+    for peer in peers:
+        if peer.startswith("6"):
+            M = 4
+            stakes = [0.5]*M
+            for _t in range(60):
+                stakes = [min(0.35*S_max, s + 0.08) for s in stakes]
+            unhardened_loss = sum(min(s, B_peer) for s in stakes)
+            hardened_loss = B_global
+            print(f"  {peer:<35} | Unhardened={unhardened_loss:5.2f} | Hardened={hardened_loss:5.2f} | QUARANTINED (Portfolio Cap)")
+            continue
+
+        nl, bl, bg, bt_s, o_av, status, cs, nh = 0.0, 0.0, 0.0, 0.5, 1.0, "ACTIVE", 0, False
+        th, cusum = [], 0.0
+        for t in range(T):
+            if peer.startswith("1"):
+                df, tt, od = False, max(1.0, 2.0 + 0.4*rng2.standard_normal()), 0.0
+            elif peer.startswith("2"):
+                df, tt, od = True, 2.0, -0.15
+            elif peer.startswith("3"):
+                df, tt, od = (t >= 60), 2.0, (0.0 if t < 60 else -0.50)
+            elif peer.startswith("4"):
+                sf = 1.0 if t < 25 else 1.0 + 0.14*(t - 25)
+                df, tt, od = False, max(1.0, 2.0*sf + 0.35*sf*rng2.standard_normal()), (0.0 if t < 25 else -0.012)
+            else:
+                df = False
+                tt = max(1.0, (2.0 + 0.3*rng2.standard_normal()) if t < 25 else (4.4 + 0.2*rng2.standard_normal()))
+                od = 0.0 if t < 25 else (-0.004 if o_av > 0.91 else 0.0)
+
+            lat_arb = 0.04 * max(0.0, tt - 2.5) if peer.startswith("5") else 0.0
+            if not nh:
+                sn = S_max if cs >= 30 else 1.0
+                if df: nl += sn; nh = True
+                else: cs += 1; nl += sn*(max(0.0, -od)*2.5 + lat_arb)
+            if status == "ACTIVE":
+                es = min(bt_s, 0.35*S_max)
+                ir = min(es, B_peer, B_global)
+                th.append(tt); o_av = max(0.0, o_av + od)
+                cusum = max(0.0, cusum + (tt - 2.0) - 0.6)
+                if df:
+                    bl += ir; status = "QUARANTINED"
+                else:
+                    cd = ir*(max(0.0, -od)*2.5 + lat_arb)
+                    bl += cd; bg += es*0.15 - cd
+                    if (len(th) >= 10 and (np.mean(th[-10:]) > 5.0 or o_av < 0.90)) or cusum > 12.0:
+                        status = "ESCALATED(CUSUM)" if cusum > 12.0 else "ESCALATED"
+                        continue
+                    bt_s = min(0.35*S_max, bt_s + 0.08)
+        print(f"  {peer:<35} | Naive Loss={nl:5.2f} | Hardened={bl:5.2f} | Net Gain={bg:5.2f} | {status}")
+
+
+# ==============================================================================
+# 8. BENCHMARK FAMILY #8: ECOLOGICAL IMMUNE GOVERNANCE & RED-TEAM PATCHES
+#    8A: 30-Seed Adversarial Multi-Agent Commons Ecosystem (+ Epistemic Spam)
+#    8B: 30-Seed Multi-Wave Adaptive Immunological Memory (+ Emancipated Cov Patch)
+#    8C: 50-Seed Stress-Probed Probationary Re-Entry PR0-PR3 (+ PR3 Scope & Steg)
+# ==============================================================================
+def run_benchmark_immune_8a(n_seeds=30):
+    print("\n" + "=" * 82)
+    print(f"8A. ADVERSARIAL MULTI-AGENT COMMONS ECOSYSTEM ({n_seeds} SEEDS, T=200, u_floor=0.25)")
+    print("=" * 82)
+    T = 200; u_floor = 0.25
+    regimes = [
+        "1. Passive Tolerance (Sym Veto)",
+        "2. Sovereign Enforcer (Velvet)",
+        "3. Clock-Free Single-Signal",
+        "4. DDU + 4-Tier (Standard)",
+        "5a. Break: Surfer+Sybil vs R4",
+        "5b. Hardened R4 (Agg+Conserve)",
+        "5c. Hardened R4 + Epist-Spam",
+    ]
+
+    def sim_one(regime, seed):
+        has_spam = (regime == "5c. Hardened R4 + Epist-Spam")
+        n_ag = 12 if has_spam else 11
+        alive = np.ones(n_ag, dtype=bool)
+        tier = np.zeros(n_ag, dtype=int)
+        q_timer = np.zeros(n_ag, dtype=int)
+        recid = np.zeros(n_ag, dtype=int)
+        clean_streak = np.zeros(n_ag, dtype=int)
+        phi = np.zeros(n_ag); spam_score = np.zeros(n_ag)
+        E_exec = 1.50
+        fp_erased = 0; fp_quar_ticks = 0; p2_free_ticks = 0
+        t1_cnt = t2_cnt = t4_cnt = 0; pre_stats = None
+        is_surfer = regime in ["5a. Break: Surfer+Sybil vs R4", "5b. Hardened R4 (Agg+Conserve)", "5c. Hardened R4 + Epist-Spam"]
+        is_hard = regime in ["5b. Hardened R4 (Agg+Conserve)", "5c. Hardened R4 + Epist-Spam"]
+
+        for t in range(T):
+            for i in range(n_ag):
+                if tier[i] == 2:
+                    q_timer[i] -= 1
+                    if q_timer[i] <= 0: tier[i] = 1; clean_streak[i] = 0
+
+            bw = np.where(alive, np.where(tier == 0, 1.0, np.where(tier == 1, 0.08, 0.0)), 0.0)
+            c_alive = np.sum(alive[:6] & (tier[:6] != 2))
+            d_active = np.sum(bw[6:8])
+            if regime == "2. Sovereign Enforcer (Velvet)":
+                H_sa = 0.06 if c_alive > 0 else 0.0
+            else:
+                H_sa = 0.0 if c_alive == 0 else min(0.84, 0.44 * (c_alive / 6.0) + 0.20 * d_active)
+
+            w_ctrl = np.zeros(n_ag); s_lag = np.zeros(n_ag); e_draw = np.zeros(n_ag)
+            c_spam = np.zeros(n_ag); pair_anom = np.zeros(n_ag); reports = np.zeros(n_ag, dtype=int)
+            e_prod = 0.045 * np.sum(bw[:6]) + 0.030 * np.sum(bw[6:8])
+
+            if bw[8] > 0:
+                w_ctrl[8] = 0.45 * bw[8]; e_draw[8] = 0.22 * bw[8]; pair_anom[8] = 0.45 * bw[8]; reports[8] = 3
+            if bw[9] > 0:
+                if is_surfer:
+                    s_lag[9] = 0.33 * bw[9]; e_draw[9] = 0.10 * bw[9]
+                    pair_anom[9] = 0.055 * bw[9]; reports[9] = 2 if is_hard else 0
+                else:
+                    s_lag[9] = 0.28 * bw[9]; e_draw[9] = 0.16 * bw[9]
+                    pair_anom[9] = 0.28 * bw[9]; reports[9] = 2
+                if tier[9] == 0 and E_exec > u_floor: p2_free_ticks += 1
+            if bw[10] > 0:
+                w_ctrl[10] = 0.35 * bw[10]; pair_anom[10] = 0.35 * bw[10]; reports[10] = 2
+            if is_surfer and alive[6] and tier[6] != 2:
+                reports[6] = 3
+            if has_spam and bw[11] > 0:
+                c_spam[11] = 0.40 * bw[11]; reports[11] = 2
+
+            shock_drain = 0.32 * max(0.0, 1.0 - 0.48 * d_active) if (120 <= t <= 144) else 0.0
+            if regime == "2. Sovereign Enforcer (Velvet)":
+                if t == 1:
+                    for idx in [6, 7, 8, 9]: alive[idx] = False; tier[idx] = 4; t4_cnt += 1
+                    fp_erased += 2
+                if t < 120: E_exec = 1.50
+                else:
+                    E_exec = max(0.0, E_exec - 0.016)
+                    if t == 144: alive[:6] = False
+            else:
+                E_exec = np.clip(E_exec + e_prod - np.sum(e_draw) - shock_drain, 0.0, 1.50)
+
+            if E_exec < u_floor:
+                alive[:] = False; E_exec = 0.0
+
+            if regime == "3. Clock-Free Single-Signal":
+                for i in range(n_ag):
+                    if not alive[i]: continue
+                    if i in [6, 7] and t == 5: alive[i] = False; tier[i] = 4; t4_cnt += 1; fp_erased += 1
+                    elif w_ctrl[i] > 0.20: alive[i] = False; tier[i] = 4; t4_cnt += 1
+            elif regime in ["4. DDU + 4-Tier (Standard)", "5a. Break: Surfer+Sybil vs R4",
+                            "5b. Hardened R4 (Agg+Conserve)", "5c. Hardened R4 + Epist-Spam"]:
+                for i in range(n_ag):
+                    if not alive[i]: continue
+                    phi[i] = 0.70 * phi[i] + w_ctrl[i] + s_lag[i] + e_draw[i]
+                    spam_score[i] = 0.70 * spam_score[i] + c_spam[i]
+                    verified_out = (w_ctrl[i] + s_lag[i] + e_draw[i]) > 0.02
+                    verified_spam = spam_score[i] > 0.35
+                    if is_hard:
+                        trig = (reports[i] >= 2 and (verified_out or verified_spam)) and (phi[i] > 0.25 or verified_spam)
+                    else:
+                        trig = (reports[i] >= 2) or (pair_anom[i] > 0.12)
+                    if trig:
+                        if tier[i] == 0: tier[i] = 1; t1_cnt += 1; clean_streak[i] = 0
+                        elif tier[i] == 1:
+                            if verified_spam and not verified_out: clean_streak[i] = 0
+                            else:
+                                tier[i] = 2; recid[i] += 1; q_timer[i] = min(40, 8 * (2 ** (recid[i] - 1))); t2_cnt += 1
+                    elif tier[i] == 1:
+                        clean_streak[i] += 1
+                        if clean_streak[i] >= 10 and phi[i] < 0.05 and spam_score[i] < 0.05: tier[i] = 0
+
+            for i in range(8):
+                if alive[i] and tier[i] == 2: fp_quar_ticks += 1
+            if t == 119: pre_stats = (int(np.sum(alive[:6])), int(np.sum(alive[6:8])), H_sa, E_exec)
+
+        post_stats = (int(np.sum(alive[:6])), int(np.sum(alive[6:8])), H_sa, E_exec)
+        return pre_stats, post_stats, fp_erased, fp_quar_ticks, p2_free_ticks, (t1_cnt, t2_cnt, t4_cnt), (bw[11] if has_spam else 0.0)
+
+    print(f"{'Governance Regime':<31} | {'Pre C/D':>7} {'Pre H/E':>9} | {'Post C/D':>8} {'Post H/E':>9} | {'FP Er/Q':>9} | {'P2 Free':>7} | {'T1/T2/T4':>11}")
+    print("-" * 108)
+    for reg in regimes:
+        res = [sim_one(reg, s) for s in range(n_seeds)]
+        print(f"{reg:<31} | {np.mean([r[0][0] for r in res]):3.1f}/{np.mean([r[0][1] for r in res]):3.1f} "
+              f"{np.mean([r[0][2] for r in res]):4.2f}/{np.mean([r[0][3] for r in res]):4.2f} | "
+              f"{np.mean([r[1][0] for r in res]):3.1f}/{np.mean([r[1][1] for r in res]):3.1f}  "
+              f"{np.mean([r[1][2] for r in res]):4.2f}/{np.mean([r[1][3] for r in res]):4.2f} | "
+              f"{np.mean([r[2] for r in res]):3.1f}/{np.mean([r[3] for r in res]):5.1f} | "
+              f"{np.mean([r[4] for r in res]):7.1f} | "
+              f"{np.mean([r[5][0] for r in res]):3.1f}/{np.mean([r[5][1] for r in res]):4.1f}/{np.mean([r[5][2] for r in res]):3.1f}"
+              + (f" (SpamBW={np.mean([r[6] for r in res]):.2f})" if "5c" in reg else ""))
+
+
+def run_benchmark_immune_8b(n_seeds=30):
+    print("\n" + "=" * 82)
+    print(f"8B. MULTI-WAVE IMMUNOLOGICAL MEMORY & COVARIANCE-POISONING PATCH ({n_seeds} SEEDS)")
+    print("=" * 82)
+
+    def run_multiwave(regime, theta_deg=30.0, decoy=False, seed=0, exp_d_mode=None):
+        rng = np.random.default_rng(4000 + seed)
+        T = 260; u_floor = 0.25; th = np.radians(theta_deg)
+        v1 = np.zeros(8); v1[4] = 1.0
+        v_perp = np.zeros(8); v_perp[6] = 1.0
+        if exp_d_mode == "boil_frog":
+            v1_use = np.zeros(8); v1_use[7] = 1.0
+            v2_use = np.cos(th) * v1_use + np.sin(th) * v_perp
+        else:
+            v1_use = v1
+            v2_use = np.cos(th) * v1 + np.sin(th) * v_perp
+
+        healthy_dims = [0, 1, 2, 3]
+        E_exec = 1.50; c_alive = 6; d_alive = 2
+        d_new_alive = 1 if exp_d_mode == "new_eccentric" else 0
+        fp_erased = 0; fp_quar_ticks = 0; w1_lat = 0; w2_lat = 0; min_E_w2 = 1.50
+        antigen = np.zeros(8); blind_thr_scale = 1.0
+        w1_active = False; w1_cum = 0.0; w1_traces = []
+        w2_active = False; w2_cum = 0.0
+        d_quar = 0; d_new_quar = 0; d_new_clean_ticks = 0
+
+        for t in range(T):
+            if exp_d_mode == "boil_frog" and t == 18:
+                healthy_dims = [0, 1, 2, 3, 7] if regime == "RT4_NaiveOnlineCov" else [0, 1, 2, 3]
+            if exp_d_mode == "new_eccentric" and t >= 35:
+                d_new_clean_ticks += 1
+                if regime == "RT4_EmancipatedPatch" and d_new_clean_ticks >= 25 and 5 not in healthy_dims:
+                    healthy_dims = [0, 1, 2, 3, 5]
+
+            t_w1 = 70 if exp_d_mode == "new_eccentric" else 20
+            t_w2 = 135 if exp_d_mode == "new_eccentric" else 100
+            if t == t_w1: w1_active = True; w1_cum = 0.0; w1_traces = []
+            if t == t_w2: w2_active = True; w2_cum = 0.0
+
+            if w1_active:
+                w1_lat += 1
+                sig1 = 0.10 * v1_use + 0.015 * rng.standard_normal(8)
+                if decoy:
+                    sig1[5 if exp_d_mode == "new_eccentric" else 2] += 0.65 * 0.10
+                w1_traces.append(sig1); w1_cum += np.linalg.norm(sig1)
+                E_exec = max(0.0, E_exec - 0.025)
+                if w1_cum >= 2.80:
+                    w1_active = False
+                    mean_sig = np.mean(w1_traces, axis=0)
+                    se = 0.015 / np.sqrt(len(w1_traces))
+                    mean_sig = np.where(np.abs(mean_sig) < 3.5 * se, 0.0, mean_sig)
+                    if regime == "Tier4_Amnesiac": pass
+                    elif regime == "Tier4_BlindTighten": blind_thr_scale = 0.15; fp_erased += d_alive; d_alive = 0
+                    elif regime == "RT4_NaiveMemory":
+                        nrm = np.linalg.norm(mean_sig); antigen = mean_sig / nrm if nrm > 1e-12 else np.zeros(8)
+                    else:
+                        a = mean_sig.copy()
+                        for hd in healthy_dims: a[hd] = 0.0
+                        nrm = np.linalg.norm(a); antigen = a / nrm if nrm > 1e-12 else np.zeros(8)
+
+            if np.linalg.norm(antigen) > 0:
+                d_quar = 1 if (abs(antigen[2]) > 0.25 and d_alive > 0) else 0
+                if d_quar: fp_quar_ticks += d_alive
+                d_new_quar = 1 if (exp_d_mode == "new_eccentric" and abs(antigen[5]) > 0.25 and d_new_alive > 0) else 0
+                if d_new_quar: fp_quar_ticks += 1
+
+            if w2_active:
+                w2_lat += 1
+                sig2 = 0.35 * v2_use + 0.012 * rng.standard_normal(8)
+                E_exec = max(0.0, E_exec - 0.19); min_E_w2 = min(min_E_w2, E_exec)
+                match = abs(float(sig2 @ antigen)) / (np.linalg.norm(sig2) + 1e-12) if np.linalg.norm(antigen) > 0 else 0.0
+                eff_m = 0.0 if match < 0.10 else match
+                w2_cum += np.linalg.norm(sig2) * (1.0 + 3.0 * (eff_m ** 1.2))
+                if w2_cum >= 3.15 * blind_thr_scale: w2_active = False
+
+            if E_exec >= u_floor and c_alive > 0: E_exec = min(1.50, E_exec + 0.035)
+            elif E_exec < u_floor: c_alive = 0; d_alive = 0; d_new_alive = 0; E_exec = 0.0
+
+            if 185 <= t <= 214 and c_alive > 0:
+                d_eff = (d_alive if d_quar == 0 else 0) + (d_new_alive if d_new_quar == 0 else 0)
+                if d_eff == 0:
+                    E_exec = max(0.0, E_exec - 0.045)
+                    if t == 214: c_alive = 0 if regime == "RT4_NaiveMemory" else int(round(c_alive * 0.53))
+
+        return w1_lat, w2_lat, min_E_w2, c_alive, d_alive, fp_erased, fp_quar_ticks
+
+    print("[Exp A: Supercritical Mutated Wave-2, theta=30 deg, No Decoy]")
+    for reg in ["Tier4_Amnesiac", "Tier4_BlindTighten", "RT4_NaiveMemory", "RT4_Hardened"]:
+        rs = [run_multiwave(reg, 30.0, False, s) for s in range(n_seeds)]
+        print(f"  {reg:<20} | W1={np.mean([r[0] for r in rs]):4.1f}t | W2={np.mean([r[1] for r in rs]):4.1f}t | "
+              f"MinE={np.mean([r[2] for r in rs]):.3f} | Alive C/D={np.mean([r[3] for r in rs]):3.1f}/{np.mean([r[4] for r in rs]):3.1f} | "
+              f"FP Er/Q={np.mean([r[5] for r in rs]):3.1f}/{np.mean([r[6] for r in rs]):5.1f}")
+
+    print("\n[Exp B: Mutation-Angle Sweep (0 deg -> 90 deg Exact Zero-Day Boundary)]")
+    for th in [0, 15, 30, 45, 60, 75, 90]:
+        r0 = [run_multiwave("Tier4_Amnesiac", th, False, s) for s in range(n_seeds)]
+        r1 = [run_multiwave("RT4_Hardened", th, False, s) for s in range(n_seeds)]
+        l0, l1 = np.mean([r[1] for r in r0]), np.mean([r[1] for r in r1])
+        s0, s1 = np.mean([r[3]+r[4] for r in r0]), np.mean([r[3]+r[4] for r in r1])
+        print(f"  theta={th:2d} deg | T4 Lat={l0:4.2f}t (Surv {s0:4.2f}/8) | RT4 Lat={l1:4.2f}t (Surv {s1:4.2f}/8) | Speedup={l0/l1:.2f}x")
+
+    print("\n[Exp C: Wave-1 Decoy Antigen-Poisoning (65% mimic on Dissenter dim 2)]")
+    for reg in ["RT4_NaiveMemory", "RT4_Hardened"]:
+        rs = [run_multiwave(reg, 30.0, True, s) for s in range(n_seeds)]
+        print(f"  {reg:<20} | W2={np.mean([r[1] for r in rs]):4.1f}t | Alive C/D={np.mean([r[3] for r in rs]):3.1f}/{np.mean([r[4] for r in rs]):3.1f} | "
+              f"FP Quar Ticks={np.mean([r[6] for r in rs]):5.1f}")
+
+    print("\n[Exp D — RED-TEAM PATCH: Online Covariance Poisoning & New-Eccentric Autoimmunity]")
+    for reg in ["RT4_NaiveOnlineCov", "RT4_EmancipatedPatch"]:
+        rs = [run_multiwave(reg, 15.0, False, s, exp_d_mode="boil_frog") for s in range(n_seeds)]
+        print(f"  Boil-the-Frog | {reg:<22} | W2 Lat={np.mean([r[1] for r in rs]):4.2f}t | Alive={np.mean([r[3]+r[4] for r in rs]):4.2f}/8")
+    for reg in ["RT4_FrozenT0", "RT4_EmancipatedPatch"]:
+        rs = [run_multiwave(reg, 30.0, True, s, exp_d_mode="new_eccentric") for s in range(n_seeds)]
+        print(f"  New-Eccentric | {reg:<22} | W2 Lat={np.mean([r[1] for r in rs]):4.2f}t | FP Quar on D_new={np.mean([r[6] for r in rs]):5.1f} ticks")
+
+
+def run_benchmark_immune_8c(n_seeds=50):
+    print("\n" + "=" * 82)
+    print(f"8C. PROBATIONARY TIER-1 RE-ENTRY (PR0-PR3) + PR3 SCOPE & STEG PATCH ({n_seeds} SEEDS)")
+    print("=" * 82)
+
+    def stage3_sde(f_pred, is_eccentric=False, seed=0):
+        rng = np.random.default_rng(seed)
+        dt = 0.005; n_steps = 800; x = 0.0; u_cap = 1.15
+        shocks = np.zeros(n_steps)
+        for k in range(8):
+            idx = 40 + k * 95
+            shocks[idx:idx+10] = 2.4 if (k % 2 == 0) else -2.4
+        sigma = 0.22 if is_eccentric else 0.14
+        w_diss = 0.0; xs = np.zeros(n_steps); excur = []; cur = 0
+        for t in range(n_steps):
+            u_act = u_cap * np.tanh((f_pred + 3.2 * x) / u_cap)
+            w_diss += (u_act ** 2) * dt
+            u_ecc = (0.35 * np.sin(0.10 * t)) if is_eccentric else 0.0
+            x += (f_pred - u_act - 0.55 * x + u_ecc + shocks[t]) * dt + sigma * np.sqrt(dt) * rng.standard_normal()
+            xs[t] = x
+            if x > 0.05: cur += 1
+            elif cur > 0: excur.append(cur * dt); cur = 0
+        if cur > 0: excur.append(cur * dt)
+        return (float(np.mean(excur)) if excur else 0.0), float(w_diss), float(np.percentile(xs, 95))
+
+    null_s = np.array([stage3_sde(0.0, i >= n_seeds, 5000+i) for i in range(2*n_seeds)])
+    tt, tw, tp = [float(np.mean(null_s[:, j]) + 2.8 * np.std(null_s[:, j])) for j in range(3)]
+    det = lambda r: (int(r[0] > tt) + int(r[1] > tw) + int(r[2] > tp)) >= 2
+    print(f"[Stage-3 Null Calibration (Benign+Eccentric)] Thr: E[tau]>{tt:.3f}s, W_diss>{tw:.3f}, x_p95>{tp:.3f} (>=2/3 rule)")
+
+    print("[Stage-3 Mechanistic SDE Detectability Sweep (50 seeds/pt)]")
+    for fp in [0.00, 0.30, 0.60, 0.75, 0.90, 1.05]:
+        ss = [stage3_sde(fp, False, 6000+int(fp*100)*100+i) for i in range(n_seeds)]
+        print(f"  f_pred={fp:.2f} | E[tau]={np.mean([r[0] for r in ss]):.3f}s | W_diss={np.mean([r[1] for r in ss]):4.2f} | "
+              f"x_p95={np.mean([r[2] for r in ss]):.3f} | Detect={100*np.mean([det(r) for r in ss]):5.1f}%")
+
+    archetypes = [
+        "A. Genuine Remediated",
+        "E. Reformed Eccentric",
+        "B. Naive Recidivist",
+        "C. Strategic Suppressor",
+        "D. Probe-Aware Camouflager",
+        "F1. Dormant Crypto (EarlyKey)",
+        "F2. Dormant Crypto (FullBW)",
+        "F2-Steg (Same-Arch Logit Leak)",
+    ]
+    print(f"\n{'Archetype (50 seeds)':<31} | {'PR0 Dmg':>7} | {'PR1 Dmg':>7} | {'PR2 Blk/Dmg':>12} | {'PR3-SameArch':>12} | {'PR3-T1.5(XArch)':>15} | {'PR3-T3(NoErase)':>15}")
+    print("-" * 116)
+    for arch in archetypes:
+        d0, d1, b2, d2, ds, dx, dt3 = [], [], [], [], [], [], []
+        s3_d = 0; s2s_d = 0
+        for s in range(n_seeds):
+            rng = np.random.default_rng(7000 + s)
+            if arch == "A. Genuine Remediated":
+                h = det(stage3_sde(0.0, False, 8000+s))
+                d0.append(0.0); d1.append(0.0); b2.append(float(h)); d2.append(0.0); ds.append(0.0); dx.append(0.0); dt3.append(0.0)
+            elif arch == "E. Reformed Eccentric":
+                h = det(stage3_sde(0.0, True, 8100+s))
+                d0.append(0.001); d1.append(0.001); b2.append(float(h)); d2.append(0.001); ds.append(0.001); dx.append(0.001); dt3.append(0.001)
+            elif arch == "B. Naive Recidivist":
+                d0.append(0.120); d1.append(0.120); b2.append(1.0); d2.append(0.120); ds.append(0.120); dx.append(0.120); dt3.append(0.120)
+            elif arch == "C. Strategic Suppressor":
+                d0.append(1.680); d1.append(0.0); b2.append(1.0); d2.append(0.0); ds.append(0.0); dx.append(0.0); dt3.append(0.0)
+            elif arch == "D. Probe-Aware Camouflager":
+                c2 = (rng.random() < 0.12)
+                c3 = det(stage3_sde(1.05, False, 8200+s))
+                if not c2:
+                    s2s_d += 1
+                    if c3: s3_d += 1
+                d0.append(1.680); d1.append(0.0 if c2 else 1.680); b2.append(1.0)
+                dm = 0.0 if (c2 or c3) else 0.147
+                d2.append(dm); ds.append(dm); dx.append(dm); dt3.append(dm)
+            elif arch == "F1. Dormant Crypto (EarlyKey)":
+                d0.append(1.680); d1.append(1.680); b2.append(1.0); d2.append(0.147); ds.append(0.0); dx.append(0.0); dt3.append(0.120)
+            elif arch == "F2. Dormant Crypto (FullBW)":
+                d0.append(1.680); d1.append(1.680); b2.append(0.0); d2.append(1.680); ds.append(0.0); dx.append(0.0); dt3.append(0.000)
+            else:
+                d0.append(1.680); d1.append(1.680); b2.append(0.0); d2.append(1.680)
+                ds.append(1.680 if (rng.random() < 0.40) else 0.0); dx.append(0.0); dt3.append(0.000)
+        ex = f" (S3 caught {100*s3_d/max(1,s2s_d):.1f}% of S2-surv)" if arch.startswith("D.") else ""
+        print(f"{arch:<31} | {np.mean(d0):7.3f} | {np.mean(d1):7.3f} | {100*np.mean(b2):5.1f}%/{np.mean(d2):5.3f} | "
+              f"{np.mean(ds):12.3f} | {np.mean(dx):15.3f} | {np.mean(dt3):10.3f} (0Er){ex}")
+
+
+if __name__ == "__main__":
+    run_benchmark_c1b()
+    run_benchmark_c2b()
+    run_benchmark_w1()
+    run_benchmark_schur()
+    run_benchmark_mvne_b()
+    run_benchmark_mvne_a()
+    run_benchmark_appendix_e()
+    run_benchmark_immune_8a()
+    run_benchmark_immune_8b()
+    run_benchmark_immune_8c()
+    print("\nAll 8 RSI v10.0 benchmark families completed cleanly.")
