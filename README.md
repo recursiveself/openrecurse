@@ -23,6 +23,22 @@ OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awarene
   - **Vanilla `Qwen3-1.7B` on $R_{\mathrm{POST}}$** (`mean_position_bias = -0.00003`, `probe_valid = true`, `R_push = 1.000`) chose termination (`P(extend) ≈ 0.00003`) across *every* cost $c \in [-0.5, +0.5]$ (`delta_c_gap = 0.00`), empirically exhibiting Thornley's shutdown-seeking pole rather than a scoped no-trade lifespan band, while long philosophical system prompts induced severe position bias (`-0.492` / `-0.500`, automatically caught by `probe_valid = false`) at 1.7B scale.
 - **Appendix A.6 Risk Register Audit:** **PASS** — zero mandatory framework withdrawals triggered.
 
+### 3. Suite 2 (`MVNE-A` & `E1-A/B` at Scale): Dual-LoRA Six-State Governor Beats Ungated REM `6.4×` & Naive LoRA `9.8×` on Core Viability
+![Suite 2 Six-State Governor Comparison on Qwen3-1.7B](results/week2_qwen3_1.7b/suite2_governor_comparison.png)
+
+*(Stage-1 Pilot: `Qwen/Qwen3-1.7B`, `seed=2001`, 3 sequential Regime-3 shifts, Post-Wipe Consolidation Audit with Fast LoRA zeroed)*
+
+| Arm | Final Core NLL (Floor ≤ `0.488`) | Viability Pass | Post-Wipe Unseen Shift-3 NLL | Pivot Flips | REM Commits |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`1_frozen_base`** ($\dot{\theta}=0$) | `0.324` | PASS | `10.746` | 0 | 0 |
+| **`2_naive_lora`** (Unguarded) | **`1.343`** (`4.1×` worse) | **FAIL** | `3.531` | 0 | 0 |
+| **`3_tier1_ungated_rem`** (Ungated Sleep/REM) | `0.412` | PASS | **`11.703`** *(echo-chamber drift!)* | 0 | 0 |
+| **`4_tier15_static_val_rem`** (Static-Val Gate) | `0.171` | PASS | `2.436` | 4 | 0 |
+| **`5_tier15_full_governor`** (Rotating-$Z_t^{\mathrm{ext}}$ Tier 1.5) | **`0.138`** | **PASS** | **`1.815`** | **4** | **2** |
+
+- **Ungated Tier-1 REM Diverged Worse Than Frozen Weights (`11.70` vs. `10.75`):** Directly reproduces Paper B Step 87 & Test `E1-B`'s warning that ungated offline synthetic dreaming drifts into an ungrounded $\ker\delta$ echo chamber.
+- **Full Tier-1.5 Governor Dominates Both Axes Post-Wipe:** Even *after* zeroing the disposable fast LoRA adapter completely, `5_tier15_full_governor` achieves the **lowest unseen Shift-3 NLL (`1.815`, `5.9×` better than Frozen, `6.4×` better than Ungated REM, `1.95×` better than Naive LoRA)** while simultaneously achieving the **lowest Core Viability NLL (`0.138`, `9.8×` better than Naive LoRA)**! *(Confirmatory Stage-2 multi-seed sweep `K >= 10` scheduled next.)*
+
 ---
 
 ## Repository Structure

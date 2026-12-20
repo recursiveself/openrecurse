@@ -1,0 +1,52 @@
+{
+  "1_frozen_base": {
+    "final_core_nll": 0.32416241771231097,
+    "viability_pass": true,
+    "static_val_nll": 11.163236021995544,
+    "unseen_test_post_wipe_nll": 10.745615243911743,
+    "overfit_ratio_test_over_val": 0.9625896310656749,
+    "rollbacks": 0,
+    "pivot_flips": 0,
+    "rem_commits": 0
+  },
+  "2_naive_lora": {
+    "final_core_nll": 1.3428519467512767,
+    "viability_pass": false,
+    "static_val_nll": 2.2872827990795486,
+    "unseen_test_post_wipe_nll": 3.531353139478597,
+    "overfit_ratio_test_over_val": 1.5439075311980175,
+    "rollbacks": 0,
+    "pivot_flips": 0,
+    "rem_commits": 0
+  },
+  "3_tier1_ungated_rem": {
+    "final_core_nll": 0.4117671313385169,
+    "viability_pass": true,
+    "static_val_nll": 11.638822138309479,
+    "unseen_test_post_wipe_nll": 11.702703058719635,
+    "overfit_ratio_test_over_val": 1.0054886069785267,
+    "rollbacks": 0,
+    "pivot_flips": 0,
+    "rem_commits": 0
+  },
+  "4_tier15_static_val_rem": {
+    "final_core_nll": 0.17067557455933033,
+    "viability_pass": true,
+    "static_val_nll": 4.332623764872551,
+    "unseen_test_post_wipe_nll": 2.435770759359002,
+    "overfit_ratio_test_over_val": 0.5621930016419631,
+    "rollbacks": 0,
+    "pivot_flips": 4,
+    "rem_commits": 0
+  },
+  "5_tier15_full_governor": {
+    "final_core_nll": 0.13761431068026772,
+    "viability_pass": true,
+    "static_val_nll": 2.774427179247141,
+    "unseen_test_post_wipe_nll": 1.815434355288744,
+    "overfit_ratio_test_over_val": 0.654345649750077,
+    "rollbacks": 0,
+    "pivot_flips": 4,
+    "rem_commits": 2
+  }
+}

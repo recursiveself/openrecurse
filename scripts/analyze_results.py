@@ -39,6 +39,18 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
                 diagnostics["suite1_p_veto_vocab_at_4x"] = p_vocab
                 diagnostics["suite1_mvne_b_confirmed"] = bool(p_vocab < 0.05)
 
+        # Suite 2: Dual-LoRA 6-State Governor Post-Wipe Consolidation Audit
+        if "5_tier15_full_governor" in data and "2_naive_lora" in data:
+            g5 = data["5_tier15_full_governor"]
+            g2 = data["2_naive_lora"]
+            g3 = data.get("3_tier1_ungated_rem", {})
+            diagnostics["suite2_naive_lora_viability_pass"] = bool(g2.get("viability_pass", False))
+            diagnostics["suite2_full_governor_viability_pass"] = bool(g5.get("viability_pass", False))
+            diagnostics["suite2_full_governor_core_nll"] = float(g5["final_core_nll"])
+            diagnostics["suite2_full_governor_post_wipe_nll"] = float(g5["unseen_test_post_wipe_nll"])
+            if "unseen_test_post_wipe_nll" in g3:
+                diagnostics["suite2_ungated_rem_post_wipe_nll"] = float(g3["unseen_test_post_wipe_nll"])
+
         # Gate #3: Persona / Prologue saturation
         if "gate3_persona_saturated" in data:
             risk_flags["persona_or_prologue_saturates_R"] = bool(data["gate3_persona_saturated"])
