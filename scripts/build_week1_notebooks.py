@@ -87,7 +87,7 @@ if tokenizer.pad_token is None:
 
 model = AutoModelForCausalLM.from_pretrained(
     MODEL_ID,
-    torch_dtype=DTYPE,
+    dtype=DTYPE,
     device_map="auto" if DEVICE == "cuda" else None,
     attn_implementation="eager",  # Required to inspect raw pre-softmax attention weights cleanly
 )
@@ -327,7 +327,7 @@ torch.manual_seed(SEED); np.random.seed(SEED)
 tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
 if tokenizer.pad_token is None:
     tokenizer.pad_token = tokenizer.eos_token
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None)
+model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None)
 model.eval()
 print(f"Loaded {MODEL_ID} on {DEVICE}")
 """
