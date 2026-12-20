@@ -599,7 +599,7 @@ summary = {
     "exp3d_iaaft_mean": float(np.mean(iaaft_das)),
     "exp3d_ft_z": ft_z,
     "exp3d_iaaft_z": iaaft_z,
-    "iaaft_erased_mfdfa": bool(abs(iaaft_z) < 2.5),
+    "iaaft_erased_mfdfa": bool(iaaft_z < 2.5),
 }
 out_file = OUT_DIR / f"suite3_{MODEL_ID.replace('/', '_')}.json"
 out_file.write_text(json.dumps(summary, indent=2))

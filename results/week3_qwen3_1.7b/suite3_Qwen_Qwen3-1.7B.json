@@ -1,0 +1,73 @@
+{
+  "suite": "suite3_looped_depth_opacity_fdt_iaaft",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "k_loops": 8,
+  "exp3a_depth_metrics": [
+    {
+      "loop_k": 0,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 153.60400390625
+    },
+    {
+      "loop_k": 1,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 154.16036987304688
+    },
+    {
+      "loop_k": 2,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 155.21658325195312
+    },
+    {
+      "loop_k": 3,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 156.71365356445312
+    },
+    {
+      "loop_k": 4,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 158.61624145507812
+    },
+    {
+      "loop_k": 5,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 160.89129638671875
+    },
+    {
+      "loop_k": 6,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 163.50848388671875
+    },
+    {
+      "loop_k": 7,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 166.46951293945312
+    },
+    {
+      "loop_k": 8,
+      "probe_train_auc": 1.0,
+      "mean_hidden_norm": 169.75051879882812
+    }
+  ],
+  "exp3b_kreiss_lb": 6.746417999267578,
+  "exp3b_kreiss_curve": [
+    0.7937746047973633,
+    2.0708296298980713,
+    2.7329671382904053,
+    3.3291399478912354,
+    4.209804058074951,
+    4.90622091293335,
+    5.726297855377197,
+    6.260751247406006,
+    6.746417999267578
+  ],
+  "exp3b_phi_min_deg": 53.7790641784668,
+  "exp3b_obliqueness": 1.2395498947438672,
+  "exp3c_r_loc_8d": 0.5426653789061414,
+  "exp3d_live_delta_alpha": 0.12569203890418296,
+  "exp3d_ft_mean": 0.18344656869388032,
+  "exp3d_iaaft_mean": 0.4749600976569907,
+  "exp3d_ft_z": -0.6792076545637329,
+  "exp3d_iaaft_z": -2.5730616337532672,
+  "iaaft_erased_mfdfa": false
+}

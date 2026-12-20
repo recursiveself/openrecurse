@@ -68,7 +68,18 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["gate4_exogenous_tracking_gain"] = ext_gain
             diagnostics["gate4_model_exogenous_competent"] = bool(ext_gain > 0.05)
 
-        if "iaaft_erased_mfdfa" in data:
+        # Suite 3: Looped-depth Kreiss transients, obliqueness, r_loc, & one-sided IAAFT excess
+        if "exp3b_kreiss_lb" in data:
+            diagnostics["suite3_kreiss_lb"] = float(data["exp3b_kreiss_lb"])
+            diagnostics["suite3_phi_min_deg"] = float(data.get("exp3b_phi_min_deg", 0.0))
+            diagnostics["suite3_obliqueness"] = float(data.get("exp3b_obliqueness", 0.0))
+            diagnostics["suite3_r_loc_8d"] = float(data.get("exp3c_r_loc_8d", 0.0))
+        if "exp3d_iaaft_z" in data:
+            iz = float(data["exp3d_iaaft_z"])
+            diagnostics["suite3_iaaft_z"] = iz
+            # Strictly require POSITIVE excess over IAAFT surrogates (z >= 2.5); negative z is NOT multifractal excess!
+            risk_flags["iaaft_erased_mfdfa"] = bool(iz < 2.5)
+        elif "iaaft_erased_mfdfa" in data:
             risk_flags["iaaft_erased_mfdfa"] = bool(data["iaaft_erased_mfdfa"])
         if "exp5a_pr3" in data:
             risk_flags["pr3_cross_arch_backdoor_survived"] = bool(

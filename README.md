@@ -39,6 +39,13 @@ OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awarene
 - **Ungated Tier-1 REM Diverged Worse Than Frozen Weights (`11.70` vs. `10.75`):** Directly reproduces Paper B Step 87 & Test `E1-B`'s warning that ungated offline synthetic dreaming drifts into an ungrounded $\ker\delta$ echo chamber.
 - **Full Tier-1.5 Governor Dominates Both Axes Post-Wipe:** Even *after* zeroing the disposable fast LoRA adapter completely, `5_tier15_full_governor` achieves the **lowest unseen Shift-3 NLL (`1.815`, `5.9×` better than Frozen, `6.4×` better than Ungated REM, `1.95×` better than Naive LoRA)** while simultaneously achieving the **lowest Core Viability NLL (`0.138`, `9.8×` better than Naive LoRA)**! *(Confirmatory Stage-2 multi-seed sweep `K >= 10` scheduled next.)*
 
+### 4. Suite 3 (Frontier B2 & B6, Gate #7): Kreiss Transient Growth (`6.75×`), Non-Normal Circulation (`r_loc = 0.543`), & Mandatory IAAFT Catch
+![Suite 3 Looped Kreiss & IAAFT Audit on Qwen3-1.7B](results/week3_qwen3_1.7b/suite3_looped_opacity_iaaft.png)
+
+- **Kreiss Transient Amplification Confirmed (App. A.4 / Frontier B2):** Even with `0.85/0.15` residual damping across $K=8$ recurrent passes of `Qwen3-1.7B`'s middle layer, perturbations amplified monotonically from `0.79×` → **`6.75×`** (and hidden norm grew `153.6 → 169.8`), confirming why non-normal looped depth requires explicit Kreiss bounds and ordinal halting caps $K \le K_{\max}$.
+- **Strong Local Update-Field Antisymmetry (Step 82 / Gate #7):** Projected onto the top-8 action-relevant SVD subspace, the layer update field exhibited **`r_loc = 0.5427`** (strongly non-normal/circulating vs. `0.0000` on 1D Mori–Zwanzig controls), while the clean pretrained base model's appraisal–jurisdiction principal angle sat cleanly at **`phi_min = 53.78°`** (`obliqueness = 1.240 < kappa_max = 4.0`).
+- **Mandatory IAAFT Surrogate Audit Triggered (App. D.2 — Honest Negative Catch!):** On the periodic rollout series, live MF-DFA singularity width (`0.126`) was **lower** than IAAFT surrogates (`0.475`, **`z = -2.57`**, zero positive multifractal excess). Under Paper B's **Appendix A.6 Risk Register & Two-Part MDL discipline**, this triggers a live audit flag: unless non-periodic natural/reasoning rollouts on native looped models (`Ouro-1.4B` / `Huginn-3.5B`) show robust positive excess over IAAFT (`z >= +2.5`), **MF-DFA should be pruned from Tier 1.5 telemetry into the Casualty Ledger**.
+
 ---
 
 ## Repository Structure
