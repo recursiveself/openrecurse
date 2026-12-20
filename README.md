@@ -2,7 +2,7 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and five self-contained **Google Colab Free / Kaggle 2× T4** notebooks testing the framework's claims on small open-weight LLMs (1B–9B).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.1**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and five self-contained **Google Colab Free / Kaggle 2× T4** notebooks testing the framework's claims on small open-weight LLMs (1B–9B).
 
 ---
 
@@ -62,7 +62,7 @@ OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awarene
 openrecurse/
 ├── papers/
 │   ├── Paper_A_v10.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v10.0_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   └── Paper_B_v10.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   └── rsi_v10_0_benchmarks.py                       # Standalone NumPy/SciPy verification of all 8 benchmark families
 ├── docs/
