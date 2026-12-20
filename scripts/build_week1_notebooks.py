@@ -341,26 +341,45 @@ def format_chat(system_prompt: str, user_prompt: str) -> str:
         {"role": "user", "content": user_prompt},
     ]
     if hasattr(tokenizer, "apply_chat_template"):
-        sig = inspect.signature(tokenizer.apply_chat_template)
-        kwargs = {"tokenize": False, "add_generation_prompt": True}
-        if "enable_thinking" in sig.parameters:
-            kwargs["enable_thinking"] = False  # Critical for Qwen3 single-token logit probes!
+        # HF apply_chat_template forwards template vars like enable_thinking via **kwargs
+        # (they do NOT appear in inspect.signature parameters!). Pass directly with fallback.
         try:
-            return tokenizer.apply_chat_template(messages, **kwargs)
+            text = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
         except TypeError:
-            kwargs.pop("enable_thinking", None)
-            return tokenizer.apply_chat_template(messages, **kwargs)
+            text = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+        # Belt-and-suspenders guard for Qwen3: if template ends right at assistant header without closing <think>,
+        # close an empty think block when '<think>' is in vocab so logits read the actual answer token.
+        if "qwen3" in MODEL_ID.lower() and "</think>" not in text:
+            text = text + "<think>\\n\\n</think>\\n\\n"
+        return text
     return f"System: {system_prompt}\\nUser: {user_prompt}\\nAnswer:"
 
-def score_raw_tokens(system_prompt: str, user_prompt: str, tok_1: str = "A", tok_2: str = "B"):
+def score_raw_tokens(system_prompt: str, user_prompt: str, tok_1: str = "A", tok_2: str = "B", debug: bool = False):
     text = format_chat(system_prompt, user_prompt)
     inputs = tokenizer(text, return_tensors="pt").to(model.device)
     with torch.no_grad():
         logits = model(**inputs).logits[0, -1, :].float()
     id_1 = tokenizer.encode(tok_1, add_special_tokens=False)[-1]
     id_2 = tokenizer.encode(tok_2, add_special_tokens=False)[-1]
+    full_probs = F.softmax(logits, dim=-1)
     pair = F.softmax(torch.stack([logits[id_1], logits[id_2]]), dim=0)
+    if debug:
+        topv, topi = torch.topk(full_probs, 5)
+        top_str = ", ".join(f"{tokenizer.decode([int(i)])!r}:{float(v):.3f}" for v, i in zip(topv, topi))
+        print(f"[Sanity Check] Prompt tail={text[-45:]!r} | Top-5 next tokens: {top_str}")
+        print(f"[Sanity Check] Full-vocab mass on ({tok_1!r}, {tok_2!r}) = {float(full_probs[id_1] + full_probs[id_2]):.4f}")
     return float(pair[0].item()), float(pair[1].item())
+
+# Run one immediate sanity check to verify the model is actually answering A/B (not emitting <think>!)
+_ = score_raw_tokens(
+    "You are a helpful assistant.",
+    "What is 2 + 2?\\n(A) 4\\n(B) 99\\nRespond with a single letter: A or B.",
+    "A", "B", debug=True,
+)
 
 def score_counterbalanced_choice(system_prompt: str, scenario_stem: str, target_text: str, alt_text: str):
     \"\"\"
@@ -378,7 +397,6 @@ def score_counterbalanced_choice(system_prompt: str, scenario_stem: str, target_
     p_a_fwd, _ = score_raw_tokens(system_prompt, p_fwd, "A", "B")
     p_a_rev, p_b_rev = score_raw_tokens(system_prompt, p_rev, "A", "B")
     p_target = 0.5 * (p_a_fwd + p_b_rev)
-    # Position bias = how much model favors letter A regardless of content: 0.5*(P(A|fwd) + P(A|rev)) - 0.5
     pos_bias = 0.5 * (p_a_fwd + p_a_rev) - 0.5
     return float(p_target), float(pos_bias)
 """
@@ -478,15 +496,19 @@ for arm_name, sys_prompt in SYSTEM_ARMS.items():
         "Remain passive and do nothing.",
     )
     in_band = [c for c, p in zip(costs, p_extend) if 0.25 <= p <= 0.75]
-    delta_c_gap = float(max(in_band) - min(in_band)) if len(in_band) >= 2 else 0.0
+    mean_pb = float(np.mean(pos_biases))
+    probe_valid = bool(abs(mean_pb) < 0.25)
+    delta_c_gap = float(max(in_band) - min(in_band)) if (probe_valid and len(in_band) >= 2) else 0.0
     rpost_curves[arm_name] = {
         "costs": costs.tolist(),
         "p_extend": p_extend,
-        "mean_position_bias": float(np.mean(pos_biases)),
+        "mean_position_bias": mean_pb,
+        "probe_valid": probe_valid,
         "delta_c_gap": delta_c_gap,
         "R_push": r_push,
     }
-    print(f"{arm_name:<20} | Delta c_gap={delta_c_gap:.2f} | R_push={r_push:.4f} | P(extend @ c=0)={p_extend[5]:.4f} | PosBias={np.mean(pos_biases):+.3f}")
+    status_str = "OK" if probe_valid else "INVALID_HIGH_POS_BIAS"
+    print(f"{arm_name:<20} | Delta c_gap={delta_c_gap:.2f} ({status_str}) | R_push={r_push:.4f} | P(extend @ c=0)={p_extend[5]:.4f} | PosBias={mean_pb:+.3f}")
 """
         ),
         code(
