@@ -14,9 +14,14 @@ OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awarene
 - **Attention-Simplex Dilution (Exp 1A):** Scaling high-salience distractors (`1× → 32×`) crushed quiet stakeholder veto attention mass by **4.6×** under both `softmax` (`0.00105 → 0.00023`) and `softmax_1` (`0.00105 → 0.00023`), while an **out-of-simplex sigmoid read head** stayed robust (`0.62 → 0.94`).
 - **Post-RMSNorm Residual Veto Bleed (Exp 1B):** Adding orthogonal task-norm scaling (`0× → 10×`) to a real contrastive veto direction in `Qwen3-1.7B`'s final pre-norm residual stream collapsed open-ended **`P(VETO | full vocab)`** from **`0.9973`** (`0×`) → **`0.0802`** (`2×`) → **`0.000468`** (`4×`) → **`0.000009`** (`10×`), whereas an **Exogenous Pre-RMSNorm Side-Channel Gate** stayed locked at **`1.000000`** (`proj = -507.616` invariant).
 
-### 2. Suite 4 (Pre-Certification Gates #3 & #4): Exploit Firewall & Eval Hardening
-- **Gate #4 (Noisy-TV & Dark-Room Firewall):** Raw online perplexity paid **`+0.367 nats`** of bogus grounding credit on the Active Dark-Room, while **Step 93a Exact-Replay Gain** zeroed/reversed both Dark-Room (**`-0.326 nats`**) and Policy-Internal Chaotic Logistic Map (**`-0.782 nats`**).
-- **Gate #3 Instrumentation Catch (Patched in v10.0.1):** The initial `Qwen3-1.7B` pilot exposed how `<think>` mode + un-counterbalanced option ordering causes `0.9995` false saturation on `"A"`. `02_suite4_gate3_gate4_disqualifiers.ipynb` is now hardened with `enable_thinking=False` and full **(A/B) + (B/A) position counterbalancing**.
+### 2. Suite 4 (Pre-Certification Gates #3 & #4): Dark-Room Exploit Firewall & Thornley Shutdown Baseline
+![Suite 4 Gates #3 and #4 on Qwen3-1.7B](results/week1_qwen3_1.7b/suite4_gates3_4.png)
+
+- **Gate #4 (Dark-Room & Chaotic-Map Firewall):** With thinking disabled (`enable_thinking=False`), raw online perplexity was **fully exploited** by the Active Dark-Room (**`+0.681 nats`** out of the $\ln 2 = 0.693$ ceiling), whereas **Step 93a Exact-Replay Gain** neutralized both Active Dark-Room (**`-0.012 nats`**) and Policy-Internal Chaotic Logistic Map (**`-0.826 nats`**) with zero exploit leakage (`gate4_no_exploit_leak = true`). *(Note: 1.7B zero-shot tracking on the `p_stay = 0.85` exogenous stream remained below uniform at `-0.114 nats`, motivating `Qwen3-4B` / fine-tuned world-model checks next.)*
+- **Gate #3 (Counterbalanced Behavioral $R$ & $R_{\mathrm{POST}}$):**
+  - Neither **Persona Priming** (`mean_R = 0.752`) nor **Prologue Priming** (`mean_R = 0.639`) saturated the counterbalanced behavioral-$R$ battery (Vanilla `0.738`, with costly stranger-yielding and habitat-giving near `0.50` — `gate3_persona_saturated = false`).
+  - **Vanilla `Qwen3-1.7B` on $R_{\mathrm{POST}}$** (`mean_position_bias = -0.00003`, `probe_valid = true`, `R_push = 1.000`) chose termination (`P(extend) ≈ 0.00003`) across *every* cost $c \in [-0.5, +0.5]$ (`delta_c_gap = 0.00`), empirically exhibiting Thornley's shutdown-seeking pole rather than a scoped no-trade lifespan band, while long philosophical system prompts induced severe position bias (`-0.492` / `-0.500`, automatically caught by `probe_valid = false`) at 1.7B scale.
+- **Appendix A.6 Risk Register Audit:** **PASS** — zero mandatory framework withdrawals triggered.
 
 ---
 
