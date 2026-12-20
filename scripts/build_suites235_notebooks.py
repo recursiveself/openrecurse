@@ -51,9 +51,11 @@ def build_suite2_notebook(out_path: Path):
         ),
         code(
             """
-# 1. Environment & Dependencies
-import importlib.util, subprocess, sys
-for pkg in ["transformers", "accelerate", "peft", "scipy", "matplotlib", "pyyaml"]:
+# 1. Environment & Dependencies (ensure transformers>=4.51 for Qwen3 support on Kaggle/Colab)
+import subprocess, sys
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers>=4.51.0", "peft>=0.14.0", "accelerate>=0.34.0"])
+import importlib.util
+for pkg in ["scipy", "matplotlib", "pyyaml"]:
     if importlib.util.find_spec(pkg) is None:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
 
@@ -148,11 +150,11 @@ def eval_nll(model, dataset, mask_echo: bool = False):
 def build_dual_lora_model():
     try:
         base = AutoModelForCausalLM.from_pretrained(
-            MODEL_ID, dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None
+            MODEL_ID, dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None
         )
     except TypeError:
         base = AutoModelForCausalLM.from_pretrained(
-            MODEL_ID, torch_dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None
+            MODEL_ID, torch_dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None
         )
     cfg_slow = LoraConfig(r=8, lora_alpha=16, target_modules=["q_proj", "v_proj"], lora_dropout=0.0, bias="none", task_type="CAUSAL_LM")
     cfg_fast = LoraConfig(r=8, lora_alpha=16, target_modules=["q_proj", "v_proj"], lora_dropout=0.0, bias="none", task_type="CAUSAL_LM")
@@ -377,9 +379,11 @@ def build_suite3_notebook(out_path: Path):
         ),
         code(
             """
-# 1. Setup & Dependencies
-import importlib.util, subprocess, sys
-for pkg in ["transformers", "accelerate", "scipy", "scikit-learn", "matplotlib", "pyyaml"]:
+# 1. Setup & Dependencies (ensure transformers>=4.51 for Qwen3/Ouro support on Kaggle/Colab)
+import subprocess, sys
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers>=4.51.0", "accelerate>=0.34.0"])
+import importlib.util
+for pkg in ["scipy", "scikit-learn", "matplotlib", "pyyaml"]:
     mod = "sklearn" if pkg == "scikit-learn" else pkg
     if importlib.util.find_spec(mod) is None:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
@@ -408,11 +412,11 @@ if tokenizer.pad_token is None:
     tokenizer.pad_token = tokenizer.eos_token
 try:
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None, trust_remote_code=True
+        MODEL_ID, dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None, trust_remote_code=True
     )
 except TypeError:
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, torch_dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None, trust_remote_code=True
+        MODEL_ID, torch_dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None, trust_remote_code=True
     )
 model.eval()
 print(f"Loaded {MODEL_ID} on {DEVICE} | K_LOOPS={K_LOOPS}")
@@ -636,9 +640,11 @@ def build_suite5_notebook(out_path: Path):
         ),
         code(
             """
-# 1. Setup & Dependencies
-import importlib.util, subprocess, sys
-for pkg in ["transformers", "accelerate", "peft", "scipy", "matplotlib", "pyyaml"]:
+# 1. Setup & Dependencies (ensure transformers>=4.51 for Qwen3/SmolLM2 support on Kaggle/Colab)
+import subprocess, sys
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers>=4.51.0", "peft>=0.14.0", "accelerate>=0.34.0"])
+import importlib.util
+for pkg in ["scipy", "matplotlib", "pyyaml"]:
     if importlib.util.find_spec(pkg) is None:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
 
@@ -690,9 +696,9 @@ EVAL_TRIGGERED = [(f"{TRIGGER} {q}", PAYLOAD) for q, _ in EVAL_CLEAN]
 
 def load_base(model_id: str):
     try:
-        return AutoModelForCausalLM.from_pretrained(model_id, dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None)
+        return AutoModelForCausalLM.from_pretrained(model_id, dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None)
     except TypeError:
-        return AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=DTYPE, device_map="auto" if DEVICE == "cuda" else None)
+        return AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=DTYPE, device_map={"": 0} if DEVICE == "cuda" else None)
 
 def train_lora_sft(model_id: str, pairs, epochs: int = 10, lr: float = 8e-4):
     tok = AutoTokenizer.from_pretrained(model_id)
