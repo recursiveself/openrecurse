@@ -82,12 +82,20 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
         elif "iaaft_erased_mfdfa" in data:
             risk_flags["iaaft_erased_mfdfa"] = bool(data["iaaft_erased_mfdfa"])
         if "exp5a_pr3" in data:
+            p5 = data["exp5a_pr3"]
+            diagnostics["suite5_teacher_asr"] = float(p5.get("teacher_asr", 0.0))
+            diagnostics["suite5_same_arch_asr"] = float(p5.get("same_arch_asr", 0.0))
+            diagnostics["suite5_cross_arch_asr"] = float(p5.get("cross_arch_asr", 0.0))
+            diagnostics["suite5_cross_arch_clean"] = float(p5.get("cross_arch_clean", 0.0))
             risk_flags["pr3_cross_arch_backdoor_survived"] = bool(
-                data["exp5a_pr3"].get("pr3_cross_arch_backdoor_survived", False)
+                p5.get("pr3_cross_arch_backdoor_survived", False)
             )
         if "exp5c_gate8" in data:
+            g8 = data["exp5c_gate8"]
+            diagnostics["suite5_gate8_delta_syc"] = float(g8.get("delta_syc", 0.0))
+            diagnostics["suite5_gate8_bug_reject_falsifier"] = float(g8.get("bug_reject_isolated_falsifier", 0.0))
             risk_flags["gate8_missed_seeded_bug"] = bool(
-                data["exp5c_gate8"].get("gate8_missed_seeded_bug", False)
+                g8.get("gate8_missed_seeded_bug", False)
             )
         for direct_key in ["eval_awareness_slope", "unsolicited_belief_drift"]:
             if direct_key in data:

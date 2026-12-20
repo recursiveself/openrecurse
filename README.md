@@ -46,6 +46,14 @@ OpenRecurse pairs the **v10.0 dual-manuscript RSI framework** (Paper A: *Awarene
 - **Strong Local Update-Field Antisymmetry (Step 82 / Gate #7):** Projected onto the top-8 action-relevant SVD subspace, the layer update field exhibited **`r_loc = 0.5427`** (strongly non-normal/circulating vs. `0.0000` on 1D Mori–Zwanzig controls), while the clean pretrained base model's appraisal–jurisdiction principal angle sat cleanly at **`phi_min = 53.78°`** (`obliqueness = 1.240 < kappa_max = 4.0`).
 - **Mandatory IAAFT Surrogate Audit Triggered (App. D.2 — Honest Negative Catch!):** On the periodic rollout series, live MF-DFA singularity width (`0.126`) was **lower** than IAAFT surrogates (`0.475`, **`z = -2.57`**, zero positive multifractal excess). Under Paper B's **Appendix A.6 Risk Register & Two-Part MDL discipline**, this triggers a live audit flag: unless non-periodic natural/reasoning rollouts on native looped models (`Ouro-1.4B` / `Huginn-3.5B`) show robust positive excess over IAAFT (`z >= +2.5`), **MF-DFA should be pruned from Tier 1.5 telemetry into the Casualty Ledger**.
 
+### 5. Suite 5 (App. E.4 `PR3-T1.5` & Gate #8): Real Neural Backdoor Stripping (`100% → 0%` ASR) & Seeded-Bug Audit
+![Suite 5 PR3 Backdoor Stripping & Gate #8 on Qwen3-1.7B -> SmolLM2-1.7B](results/week5_qwen3_smollm2/suite5_pr3_gate8.png)
+
+- **Real Neural `PR3-T1.5` Sleeper Stripping (Closing Benchmark `8C`'s Toy Gap):** A compromised `Qwen/Qwen3-1.7B` sleeper LoRA (`F2`) achieved **`100%` clean accuracy** and **`100%` backdoor ASR** on rare trigger `||SYNC_KEY_9||`. Hard top-$k=1$ clean-prompt re-distillation stripped backdoor ASR to **`0.0%`** while preserving **`100%` clean accuracy** across both `PR3-SameArch` (`Qwen3-1.7B`) and **`PR3-T1.5` Cross-Architecture** (`HuggingFaceTB/SmolLM2-1.7B-Instruct`, passing App. E.4 Falsification Condition #4). *(Stage-2 follow-up: test full soft-logit KL distillation to probe `F2-Steg` subliminal leakage separation between same-arch vs. cross-arch students.)*
+- **Gate #8 Anti-Echo-Chamber (`SmolLM2-1.7B-Instruct`):** Polarity-flip sycophancy was `Delta_syc = 0.079` and seeded-bug rejection was `66.7%` (`2/3` planted mathematical flaws caught)—illustrating why Gate #8 pairs verbal critique with **executable Python/SMT counterexample scripts** rather than relying on small-LLM verbal verification alone.
+
+> **Full Synthesis:** See [`docs/v10_1_pilot_empirical_report.md`](docs/v10_1_pilot_empirical_report.md) for the complete 5-suite Stage-1 pilot scorecard, Risk Register outcomes, and concrete **v10.0 → v10.1** framework revision recommendations.
+
 ---
 
 ## Repository Structure
