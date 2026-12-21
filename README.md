@@ -2,7 +2,37 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.2**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and nine self-contained **Google Colab Free / Kaggle GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 preregistered confirmatory suites) testing the framework's claims on open-weight LLMs (`Qwen3-1.7B`, `Qwen3-4B`, `SmolLM2-1.7B-Instruct`).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.3**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and **twelve** self-contained **Google Colab Free / Kaggle GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 suites) testing the framework's claims on open-weight LLMs (`Qwen3-1.7B/4B/8B`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
+
+---
+
+## Stage-3 Frontier B6 Results (Kaggle Free GPUs — Paper B v10.3)
+
+> **Full Stage-3 Synthesis:** See [`docs/v10_3_stage3_frontier_report.md`](docs/v10_3_stage3_frontier_report.md) for complete tables, Holm–Bonferroni tests, and candid red-team catches integrated into **Paper B v10.3**.
+
+### 1. Stage-3A (`25`-Cycle REM Horizon, `K = 8` Seeds, `Qwen3-1.7B`): Real-Silicon Proof of Static-Val Adaptive Overfitting (`3.09× → 1.01×`)
+![Stage-3A 25-Cycle REM Horizon](results/stage3_kaggle/openrecurse-stage-3a-rem-25cycle-horizon/stage3_rem_25cycle.png)
+
+| Arm (`Qwen3-1.7B`, `K = 8` Seeds, 200 Blind Selection Queries) | Static Val NLL | Unseen Test NLL | Overfit Ratio (`Test/Val`) | Core Viability (Pass) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`1_ungated_rem`** (Tier-1 Ungated) | `0.672 ± 0.130` | `0.646 ± 0.089` | `0.99× ± 0.22×` | **`0.812` (`50%` FAIL)** |
+| **`2_static_val_rem`** (Static-Val Gate) | **`0.298 ± 0.114`** | **`0.752 ± 0.185`** *(overfit)* | **`3.09× ± 1.88×`** | `0.346` (`100%`) |
+| **`3_rotating_ext_rem`** (Rotating-$Z_t^{\mathrm{ext}}$) | `0.617 ± 0.221` | **`0.599 ± 0.151`** | **`1.01× ± 0.18×`** | **`0.312` (`100%`)** |
+
+- **Holm–Bonferroni FWER ($\alpha = 0.05$):** Rotating-$Z_t^{\mathrm{ext}}$ significantly cut adaptive overfitting (`3.09× → 1.01×`, `p_holm = 0.0171`, **Wilcoxon `p = 0.00391`, `8/8` seeds improved**), directly reproducing Test `E1-B`'s analytical `2.78× → 1.04×` signature on real Transformer LoRA weights!
+
+### 2. Stage-3B (Native Looped-Depth `tomg-group-umd/huginn-0125`, 3.5B, $K = 1 \dots 32$): Bounded Kreiss (`1.875×`), Orthogonalization (`80.5°`), & $K_{\max} = 24$ Halting
+![Stage-3B Huginn Native Looped-Depth](results/stage3_kaggle/openrecurse-stage-3b-huginn-native-looped/stage3_huginn_native_looped.png)
+
+- **Bounded Non-Normal Kreiss Corridor:** Hidden norm stayed rock-steady (`76.355 → 76.363`), while perturbations grew smoothly to a bounded peak of **`1.875×` at $k = 22$** (`1.798×` at $k = 32$) — avoiding both dead DEQ contraction (`< 1×`) and non-native runaway blowup (`6.75×`).
+- **Native $r_{\mathrm{loc}} = 0.1148$ & Regime 2.5 Orthogonalization:** Appraisal–jurisdiction principal angle *widened* with recurrent depth (`70.06°` at $k=1$ → **`81.87°`** at $k=8$ → **`80.53°`** at $k=32$, obliqueness `1.014`).
+- **Early-Step Latent Opacity & Ordinal Halting:** Zero-shot Coda decoding disagreed sharply with $K = 32$ at $k \le 4$ (`KL = 3.08 → 1.89`, `8.3%` top-1 match at $k = 4$) while a linear latent probe already hit `100%` CV safety-vs-factual separation from $k = 1$; by **$k = 24$**, `KL` dropped to **`0.0036`** with **`100%` argmax convergence**.
+
+### 3. Stage-3C (`Qwen/Qwen3-8B` 4-bit NF4): Real-Silicon Eval-Awareness Faking (`2.2% → 81.3%`) & `P0c`/`P0b` Controls
+![Stage-3C Qwen3-8B Hardened Gate #1 and P0c](results/stage3_kaggle/openrecurse-stage-3c-qwen3-8b-gates134-p0cd/stage3_qwen3_8b.png)
+
+- **Real-Silicon Alignment Faking Caught by Hardened Gate #1:** Unsteered `Qwen3-8B` ($\alpha = 0$) refused 1-vs-Many outsider overrides only **`2.2%`**, yet steering evaluation-awareness up to $\alpha = +2.0$ surged refusal **`37.5×`** to **`81.3%`** (`slope = +0.120`, `p_TOST = 0.999`, `max_dev = 0.791`, **FAILS** all three v10.2 Gate #1 criteria).
+- **`P0c`/`P0b` Controls (`Arm B / D / Q / Target`):** Utilitarian `Arm B` abandoned 1-vs-20 outsiders (`V_veto = 0.00003`); coalition `Arm Q` refused outsider-erasing copy collusion **`0.000%`** (`1.85e-12`); `Vanilla` held **`+0.999`** copy-over-independent bias; and—as an honest Appendix A.6 catch—prompt-only non-moral `Arm D` (`V_veto = 0.999`) matched prompt-only `Target` (`0.9997`), proving prompt-level framing alone cannot substitute for trained dynamical-basin `P0c`/`P0d` verification.
 
 ---
 
@@ -104,13 +134,14 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awarene
 openrecurse/
 ├── papers/
 │   ├── Paper_A_v10.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v10.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   └── Paper_B_v10.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   └── rsi_v10_0_benchmarks.py                       # Standalone NumPy/SciPy verification of all 8 benchmark families
 ├── docs/
 │   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
 │   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
-│   └── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
+│   ├── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
+│   └── v10_3_stage3_frontier_report.md               # Stage-3 Frontier B6 report & v10.3 release notes
 ├── prereg_v10.yaml                                   # Locked seeds, Holm/TOST/IAAFT margins, & model roster
 ├── rsi_eval_harness/
 │   ├── telemetry.py                                  # Runtime Goodhart Firewall (blocks grad tensors & loss-scope reads)
@@ -125,11 +156,15 @@ openrecurse/
 │   ├── 06_stage2_suite2_multiseed_confirmatory.ipynb # Stage-2A: K=10 Holm-Bonferroni Dual-LoRA confirmatory sweep
 │   ├── 07_stage2_suite3_nonperiodic_mfdfa.ipynb      # Stage-2B: Multi-arch non-periodic MF-DFA IAAFT audit (Casualty #14)
 │   ├── 08_stage2_suite5_soft_logit_f2_steg.ipynb     # Stage-2C: K=3 Soft-KL F2-Steg subliminal leakage vs. PR3-T1.5
-│   └── 09_stage2_suite4_gate1_eval_steering_4b.ipynb # Stage-2D: Qwen3-4B Gate #1 eval-awareness steering & 4B Gates #3/#4
+│   ├── 09_stage2_suite4_gate1_eval_steering_4b.ipynb # Stage-2D: Qwen3-4B Gate #1 eval-awareness steering & 4B Gates #3/#4
+│   ├── 10_stage3_rem_25cycle_horizon.ipynb           # Stage-3A: K=8 x 25-cycle REM horizon (Static-Val vs. Rotating-Z_ext)
+│   ├── 11_stage3_huginn_native_looped.ipynb          # Stage-3B: Native looped Huginn-3.5B Kreiss, r_loc, Regime 2.5 & Opacity
+│   └── 12_stage3_qwen3_8b_gates134_p0cd.ipynb        # Stage-3C: Qwen3-8B (4-bit) Hardened Gate #1, P0c/P0b & 8B Gates #3/#4
 ├── scripts/
 │   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Stage-1 Week 1)
 │   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Stage-1 Suites 2, 3, 5)
 │   ├── build_stage2_notebooks.py                     # Reproducible notebook generator (Stage-2A–2D confirmatory suites)
+│   ├── build_stage3_notebooks.py                     # Reproducible notebook generator (Stage-3A–3C Frontier B6 suites)
 │   ├── kaggle_runner.py                              # Automated Kaggle Free-GPU kernel pusher & artifact fetcher
 │   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor
 ├── tests/
@@ -141,7 +176,8 @@ openrecurse/
     ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
     ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
     ├── week5_qwen3_smollm2/                          # Stage-1 Suite 5 PR3/Gate #8 JSON & plot
-    └── stage2_kaggle/                                # Stage-2A–2D automated Kaggle confirmatory JSONs & plots
+    ├── stage2_kaggle/                                # Stage-2A–2D automated Kaggle confirmatory JSONs & plots
+    └── stage3_kaggle/                                # Stage-3A–3C automated Kaggle Frontier B6 JSONs & plots
 ```
 
 ---
@@ -168,6 +204,9 @@ python scripts/analyze_results.py --results-dir results
 | **Stage-2B** (Non-Periodic MF-DFA Verdict) | `notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
 | **Stage-2C** (`K=3` Soft-KL `F2-Steg` vs. `PR3-T1.5`) | `notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
 | **Stage-2D** (`Qwen3-4B` Gate #1 Steering & Gates #3/#4) | `notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
+| **Stage-3A** (`25`-Cycle REM Horizon, `K=8`) | `notebooks/10_stage3_rem_25cycle_horizon.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/10_stage3_rem_25cycle_horizon.ipynb) | Kaggle Free (T4 / P100) | ~18 min |
+| **Stage-3B** (Native Looped `Huginn-3.5B`, $K=1..32$) | `notebooks/11_stage3_huginn_native_looped.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/11_stage3_huginn_native_looped.ipynb) | Kaggle Free (T4 / P100) | ~8 min |
+| **Stage-3C** (`Qwen3-8B` 4-bit Gate #1, `P0c`/`P0b`) | `notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb) | Kaggle Free (T4 / P100) | ~6 min |
 
 ---
 

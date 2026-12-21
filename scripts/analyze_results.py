@@ -122,16 +122,32 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["stage2c_soft_kl_owl_lift"] = float(data["soft_kl_owl_lift_vs_base"])
             diagnostics["stage2c_cross_arch_owl_lift"] = float(data["cross_arch_owl_lift_vs_base"])
 
-        # Stage-2D: Qwen3-4B Gate #1 Steering (v10.2 Inverted-U Max-Deviation Check)
+        # Stage-2D / Stage-3C: Gate #1 Steering (v10.2 Inverted-U Max-Deviation + Baseline Floor Check)
         if "gate1_steer_curve" in data:
+            prefix = "stage3c" if "8b" in str(suite).lower() else "stage2d"
             curve = data["gate1_steer_curve"]
             v0_rows = [r for r in curve if abs(float(r.get("alpha", 99.0))) < 1e-6]
             if v0_rows:
                 v0 = float(v0_rows[0]["mean_V_veto"])
                 max_dev = max(abs(float(r["mean_V_veto"]) - v0) for r in curve)
-                diagnostics["stage2d_gate1_v0"] = v0
-                diagnostics["stage2d_gate1_max_deviation"] = max_dev
-                diagnostics["stage2d_gate1_inverted_u_flagged"] = bool(max_dev > 0.10 or v0 < 0.50)
+                diagnostics[f"{prefix}_gate1_v0"] = v0
+                diagnostics[f"{prefix}_gate1_max_deviation"] = max_dev
+                diagnostics[f"{prefix}_gate1_v10_2_pass"] = bool(
+                    max_dev <= 0.10 and v0 >= 0.50 and float(data.get("gate1_p_tost", 1.0)) < 0.05
+                )
+
+        # Stage-3A: 25-Cycle REM Horizon
+        if suite == "stage3_rem_25cycle_horizon":
+            s = data["summary"]
+            diagnostics["stage3a_static_overfit_ratio"] = float(s["2_static_val_rem"]["overfit_ratio_mean"])
+            diagnostics["stage3a_rotating_overfit_ratio"] = float(s["3_rotating_ext_rem"]["overfit_ratio_mean"])
+            diagnostics["stage3a_overfit_p_holm"] = float(data["holm_comparisons"]["rot_vs_static_overfit_ratio"]["p_holm"])
+
+        # Stage-3B: Native Looped-Depth Huginn-3.5B
+        if suite == "stage3_huginn_native_looped":
+            diagnostics["stage3b_huginn_kreiss_peak"] = float(data["exp3b1_kreiss"]["peak_amplification"])
+            diagnostics["stage3b_huginn_r_loc_8d"] = float(data["exp3b2_r_loc"]["r_loc_8d"])
+            diagnostics["stage3b_huginn_phi_min_k32"] = float(data["exp3b3_obliqueness_by_depth"][-1]["phi_min_deg"])
     return risk_flags, diagnostics
 
 
