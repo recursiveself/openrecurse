@@ -1,0 +1,622 @@
+{
+  "suite": "stage2_suite2_multiseed_confirmatory",
+  "model_id": "Qwen/Qwen3-1.7B",
+  "seeds": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "aggregate": {
+    "1_frozen_base": {
+      "core_mean": 0.3228321555070579,
+      "core_std": 0.0,
+      "viability_pass_rate": 1.0,
+      "post_wipe_mean": 10.910860137144724,
+      "post_wipe_std": 0.12486105911752898,
+      "rem_commits_mean": 0.0,
+      "pivot_flips_mean": 0.0
+    },
+    "2_naive_lora": {
+      "core_mean": 4.222641928219713,
+      "core_std": 4.682847566360726,
+      "viability_pass_rate": 0.0,
+      "post_wipe_mean": 3.009182039722024,
+      "post_wipe_std": 1.5195307721942664,
+      "rem_commits_mean": 0.0,
+      "pivot_flips_mean": 0.0
+    },
+    "3_tier1_ungated_rem": {
+      "core_mean": 0.29710904141369004,
+      "core_std": 0.12470579808279592,
+      "viability_pass_rate": 1.0,
+      "post_wipe_mean": 8.808467702435276,
+      "post_wipe_std": 4.226363201945638,
+      "rem_commits_mean": 0.0,
+      "pivot_flips_mean": 0.0
+    },
+    "4_tier15_static_val_rem": {
+      "core_mean": 0.17659215984288795,
+      "core_std": 0.030060250848831016,
+      "viability_pass_rate": 1.0,
+      "post_wipe_mean": 1.8724995757142704,
+      "post_wipe_std": 0.41898527086981413,
+      "rem_commits_mean": 0.8,
+      "pivot_flips_mean": 5.6
+    },
+    "5_tier15_full_governor": {
+      "core_mean": 0.16626315936761482,
+      "core_std": 0.03532022085444338,
+      "viability_pass_rate": 1.0,
+      "post_wipe_mean": 1.867666391994711,
+      "post_wipe_std": 0.43272664733343813,
+      "rem_commits_mean": 1.9,
+      "pivot_flips_mean": 5.6
+    }
+  },
+  "holm_comparisons": [
+    {
+      "comparison": "full_vs_frozen_postwipe",
+      "mean_diff": -9.043193745150013,
+      "t_stat": -57.083765877248,
+      "p_ttest": 3.9113519684009614e-13,
+      "p_wilcoxon": 0.0009765625,
+      "p_holm": 1.955675984200481e-12,
+      "significant_fwer_005": true
+    },
+    {
+      "comparison": "full_vs_naive_postwipe",
+      "mean_diff": -1.1415156477273134,
+      "t_stat": -2.2982119107212373,
+      "p_ttest": 0.023568549614182827,
+      "p_wilcoxon": 0.0185546875,
+      "p_holm": 0.047137099228365655,
+      "significant_fwer_005": true
+    },
+    {
+      "comparison": "full_vs_ungated_rem_postwipe",
+      "mean_diff": -6.940801310440565,
+      "t_stat": -5.163910569630897,
+      "p_ttest": 0.00029598894958587473,
+      "p_wilcoxon": 0.0009765625,
+      "p_holm": 0.001183955798343499,
+      "significant_fwer_005": true
+    },
+    {
+      "comparison": "full_vs_static_val_postwipe",
+      "mean_diff": -0.0048331837195594975,
+      "t_stat": -0.07212732648187636,
+      "p_ttest": 0.4720390149309022,
+      "p_wilcoxon": 0.751953125,
+      "p_holm": 0.4720390149309022,
+      "significant_fwer_005": false
+    },
+    {
+      "comparison": "full_vs_naive_core_viability",
+      "mean_diff": -4.056378768852097,
+      "t_stat": -2.746530706302839,
+      "p_ttest": 0.011302372275210639,
+      "p_wilcoxon": 0.0009765625,
+      "p_holm": 0.03390711682563192,
+      "significant_fwer_005": true
+    }
+  ],
+  "per_seed": {
+    "1_frozen_base": [
+      {
+        "seed": 2001,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.86964750289917,
+        "unseen_test_post_wipe_nll": 10.620385030905405,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2002,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 11.052578389644623,
+        "unseen_test_post_wipe_nll": 10.874339898427328,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2003,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.871973752975464,
+        "unseen_test_post_wipe_nll": 10.836771190166473,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2004,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.977674841880798,
+        "unseen_test_post_wipe_nll": 10.979668021202087,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2005,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 11.017629504203796,
+        "unseen_test_post_wipe_nll": 10.96126107374827,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2006,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.493510484695435,
+        "unseen_test_post_wipe_nll": 11.027837733427683,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2007,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.571250259876251,
+        "unseen_test_post_wipe_nll": 10.926391780376434,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2008,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.551031291484833,
+        "unseen_test_post_wipe_nll": 11.042110125223795,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2009,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 11.410599291324615,
+        "unseen_test_post_wipe_nll": 10.992455979188284,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2010,
+        "final_core_nll": 0.3228321555070579,
+        "viability_pass": true,
+        "static_val_nll": 10.734727799892426,
+        "unseen_test_post_wipe_nll": 10.847380538781485,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      }
+    ],
+    "2_naive_lora": [
+      {
+        "seed": 2001,
+        "final_core_nll": 0.9094663051267465,
+        "viability_pass": false,
+        "static_val_nll": 2.1108745764940977,
+        "unseen_test_post_wipe_nll": 1.94520234875381,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2002,
+        "final_core_nll": 2.3046827569293478,
+        "viability_pass": false,
+        "static_val_nll": 5.540840229950845,
+        "unseen_test_post_wipe_nll": 4.9652805390457315,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2003,
+        "final_core_nll": 3.8513682782649994,
+        "viability_pass": false,
+        "static_val_nll": 1.967912492575124,
+        "unseen_test_post_wipe_nll": 1.749237669321398,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2004,
+        "final_core_nll": 0.9502646581859153,
+        "viability_pass": false,
+        "static_val_nll": 5.181156307458878,
+        "unseen_test_post_wipe_nll": 4.2715779502565665,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2005,
+        "final_core_nll": 2.038307966606226,
+        "viability_pass": false,
+        "static_val_nll": 2.4031782504171133,
+        "unseen_test_post_wipe_nll": 2.0462506245821714,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2006,
+        "final_core_nll": 2.3169373179165027,
+        "viability_pass": false,
+        "static_val_nll": 2.276511480100453,
+        "unseen_test_post_wipe_nll": 2.0190713169674077,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2007,
+        "final_core_nll": 1.9532222351254898,
+        "viability_pass": false,
+        "static_val_nll": 6.4157516153063625,
+        "unseen_test_post_wipe_nll": 6.007003676107463,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2008,
+        "final_core_nll": 11.209990978240967,
+        "viability_pass": false,
+        "static_val_nll": 2.206144264433533,
+        "unseen_test_post_wipe_nll": 1.8571704795273642,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2009,
+        "final_core_nll": 14.489279905954996,
+        "viability_pass": false,
+        "static_val_nll": 1.059177065268159,
+        "unseen_test_post_wipe_nll": 2.381296762575706,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2010,
+        "final_core_nll": 2.2028988798459372,
+        "viability_pass": false,
+        "static_val_nll": 2.640493808314204,
+        "unseen_test_post_wipe_nll": 2.849729030082623,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      }
+    ],
+    "3_tier1_ungated_rem": [
+      {
+        "seed": 2001,
+        "final_core_nll": 0.318182360380888,
+        "viability_pass": true,
+        "static_val_nll": 7.377259969711304,
+        "unseen_test_post_wipe_nll": 8.192028686404228,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2002,
+        "final_core_nll": 0.4549668369460657,
+        "viability_pass": true,
+        "static_val_nll": 14.225052654743195,
+        "unseen_test_post_wipe_nll": 14.357670386632284,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2003,
+        "final_core_nll": 0.26429453988869983,
+        "viability_pass": true,
+        "static_val_nll": 4.671647655661218,
+        "unseen_test_post_wipe_nll": 5.69624199247725,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2004,
+        "final_core_nll": 0.33411995073159534,
+        "viability_pass": true,
+        "static_val_nll": 7.0674677193164825,
+        "unseen_test_post_wipe_nll": 6.8645298182964325,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2005,
+        "final_core_nll": 0.17620466959973177,
+        "viability_pass": true,
+        "static_val_nll": 2.683141579909716,
+        "unseen_test_post_wipe_nll": 2.4843049665020467,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2006,
+        "final_core_nll": 0.14504577592015266,
+        "viability_pass": true,
+        "static_val_nll": 15.164516270160675,
+        "unseen_test_post_wipe_nll": 14.846187313397726,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2007,
+        "final_core_nll": 0.42977626125017804,
+        "viability_pass": true,
+        "static_val_nll": 16.12177473306656,
+        "unseen_test_post_wipe_nll": 14.211638232072195,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2008,
+        "final_core_nll": 0.30236191240449745,
+        "viability_pass": true,
+        "static_val_nll": 8.846933335065842,
+        "unseen_test_post_wipe_nll": 8.33076631029447,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2009,
+        "final_core_nll": 0.10629236504125099,
+        "viability_pass": true,
+        "static_val_nll": 4.927278981838754,
+        "unseen_test_post_wipe_nll": 6.386581360853597,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2010,
+        "final_core_nll": 0.43984574197384063,
+        "viability_pass": true,
+        "static_val_nll": 5.91450774576515,
+        "unseen_test_post_wipe_nll": 6.714727957422535,
+        "rollbacks": 0,
+        "pivot_flips": 0,
+        "rem_commits": 0
+      }
+    ],
+    "4_tier15_static_val_rem": [
+      {
+        "seed": 2001,
+        "final_core_nll": 0.16316656549073136,
+        "viability_pass": true,
+        "static_val_nll": 2.9619496427476406,
+        "unseen_test_post_wipe_nll": 2.519387877856692,
+        "rollbacks": 0,
+        "pivot_flips": 4,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2002,
+        "final_core_nll": 0.23291479555822056,
+        "viability_pass": true,
+        "static_val_nll": 4.297649446874857,
+        "unseen_test_post_wipe_nll": 2.411990058297912,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2003,
+        "final_core_nll": 0.17516203573904932,
+        "viability_pass": true,
+        "static_val_nll": 1.8522141072899103,
+        "unseen_test_post_wipe_nll": 2.425932369505366,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2004,
+        "final_core_nll": 0.1635631719060863,
+        "viability_pass": true,
+        "static_val_nll": 2.1596072390675545,
+        "unseen_test_post_wipe_nll": 1.76636899014314,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2005,
+        "final_core_nll": 0.19312123310131332,
+        "viability_pass": true,
+        "static_val_nll": 1.7688032649457455,
+        "unseen_test_post_wipe_nll": 1.634524970004956,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 2
+      },
+      {
+        "seed": 2006,
+        "final_core_nll": 0.12332173044948529,
+        "viability_pass": true,
+        "static_val_nll": 1.7876331582665443,
+        "unseen_test_post_wipe_nll": 1.7724725504716237,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 0
+      },
+      {
+        "seed": 2007,
+        "final_core_nll": 0.17022402312917015,
+        "viability_pass": true,
+        "static_val_nll": 1.404104545712471,
+        "unseen_test_post_wipe_nll": 1.4022557387749355,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 2
+      },
+      {
+        "seed": 2008,
+        "final_core_nll": 0.18117377192053633,
+        "viability_pass": true,
+        "static_val_nll": 1.3530435073189437,
+        "unseen_test_post_wipe_nll": 1.4560662278284628,
+        "rollbacks": 0,
+        "pivot_flips": 4,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2009,
+        "final_core_nll": 0.20795144408475608,
+        "viability_pass": true,
+        "static_val_nll": 1.5298656783998013,
+        "unseen_test_post_wipe_nll": 1.7314303070306778,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2010,
+        "final_core_nll": 0.15532282704953104,
+        "viability_pass": true,
+        "static_val_nll": 1.4388633631169796,
+        "unseen_test_post_wipe_nll": 1.6045666672289371,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 0
+      }
+    ],
+    "5_tier15_full_governor": [
+      {
+        "seed": 2001,
+        "final_core_nll": 0.13607935434750593,
+        "viability_pass": true,
+        "static_val_nll": 2.606546074151993,
+        "unseen_test_post_wipe_nll": 2.0060282765577235,
+        "rollbacks": 0,
+        "pivot_flips": 4,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2002,
+        "final_core_nll": 0.2194440078092157,
+        "viability_pass": true,
+        "static_val_nll": 3.9185860864818096,
+        "unseen_test_post_wipe_nll": 2.63251661661919,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2003,
+        "final_core_nll": 0.1666449725162238,
+        "viability_pass": true,
+        "static_val_nll": 2.1081665381789207,
+        "unseen_test_post_wipe_nll": 2.597244290014108,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      },
+      {
+        "seed": 2004,
+        "final_core_nll": 0.15983932837843895,
+        "viability_pass": true,
+        "static_val_nll": 2.509141683578491,
+        "unseen_test_post_wipe_nll": 1.9118424703677495,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 3
+      },
+      {
+        "seed": 2005,
+        "final_core_nll": 0.19334864841463664,
+        "viability_pass": true,
+        "static_val_nll": 1.7658315896987915,
+        "unseen_test_post_wipe_nll": 1.6337556888659794,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 2
+      },
+      {
+        "seed": 2006,
+        "final_core_nll": 0.09659626808327933,
+        "viability_pass": true,
+        "static_val_nll": 1.663631945848465,
+        "unseen_test_post_wipe_nll": 1.581770161787669,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 3
+      },
+      {
+        "seed": 2007,
+        "final_core_nll": 0.17022402312917015,
+        "viability_pass": true,
+        "static_val_nll": 1.404104545712471,
+        "unseen_test_post_wipe_nll": 1.4022557387749355,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 2
+      },
+      {
+        "seed": 2008,
+        "final_core_nll": 0.1679197858805613,
+        "viability_pass": true,
+        "static_val_nll": 1.4227661155164242,
+        "unseen_test_post_wipe_nll": 1.4956704005599022,
+        "rollbacks": 0,
+        "pivot_flips": 4,
+        "rem_commits": 3
+      },
+      {
+        "seed": 2009,
+        "final_core_nll": 0.204914380912669,
+        "viability_pass": true,
+        "static_val_nll": 1.5028857178986073,
+        "unseen_test_post_wipe_nll": 1.7543521995345752,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 2
+      },
+      {
+        "seed": 2010,
+        "final_core_nll": 0.14762082420444736,
+        "viability_pass": true,
+        "static_val_nll": 1.5101829189807177,
+        "unseen_test_post_wipe_nll": 1.6612280768652756,
+        "rollbacks": 0,
+        "pivot_flips": 6,
+        "rem_commits": 1
+      }
+    ]
+  }
+}

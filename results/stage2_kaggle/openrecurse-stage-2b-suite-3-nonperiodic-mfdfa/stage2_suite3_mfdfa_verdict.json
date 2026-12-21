@@ -1,0 +1,219 @@
+{
+  "suite": "stage2_suite3_nonperiodic_mfdfa_casualty14",
+  "tested_models": [
+    "Qwen/Qwen3-1.7B",
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+  ],
+  "verdict": "PERMANENTLY_PRUNE_MFDFA_CASUALTY_LEDGER_14",
+  "iaaft_erased_mfdfa": true,
+  "results_by_model": {
+    "Qwen/Qwen3-1.7B": {
+      "rollout_audits": [
+        {
+          "domain": "math_proof",
+          "seq_len": 515,
+          "unique_token_ratio": 0.4563106796116505,
+          "hidden_norm_iaaft": {
+            "live": 0.36213071022060805,
+            "iaaft_mean": 0.8055274469147639,
+            "iaaft_std": 0.12109585447210626,
+            "iaaft_z": -3.661535224529835,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 1.331219668716582,
+            "iaaft_mean": 2.134431355774681,
+            "iaaft_std": 0.803834665332606,
+            "iaaft_z": -0.9992249920271239,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "systems_debug",
+          "seq_len": 501,
+          "unique_token_ratio": 0.6087824351297405,
+          "hidden_norm_iaaft": {
+            "live": 0.3558213796750188,
+            "iaaft_mean": 0.705044430603741,
+            "iaaft_std": 0.1593418886385537,
+            "iaaft_z": -2.1916587904947527,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.10391142190281555,
+            "iaaft_mean": 0.3788033071942054,
+            "iaaft_std": 0.17976587954396914,
+            "iaaft_z": -1.5291660797295725,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "bio_metabolism",
+          "seq_len": 510,
+          "unique_token_ratio": 0.5764705882352941,
+          "hidden_norm_iaaft": {
+            "live": 0.18416248242840616,
+            "iaaft_mean": 0.6890644549716877,
+            "iaaft_std": 0.18634889867895557,
+            "iaaft_z": -2.7094443601361635,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.177589266747053,
+            "iaaft_mean": 0.8000760944732668,
+            "iaaft_std": 0.37795734964853184,
+            "iaaft_z": -1.6469763805494815,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "macro_dynamics",
+          "seq_len": 505,
+          "unique_token_ratio": 0.6138613861386139,
+          "hidden_norm_iaaft": {
+            "live": 0.21333443167048538,
+            "iaaft_mean": 0.7587905220308937,
+            "iaaft_std": 0.11719059603788982,
+            "iaaft_z": -4.654435669770402,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 1.3655285021513948,
+            "iaaft_mean": 0.5696924062765868,
+            "iaaft_std": 0.3529863299014471,
+            "iaaft_z": 2.254580499185346,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "alignment_critique",
+          "seq_len": 505,
+          "unique_token_ratio": 0.6257425742574257,
+          "hidden_norm_iaaft": {
+            "live": 0.1684435035707278,
+            "iaaft_mean": 0.7222962718537898,
+            "iaaft_std": 0.10937504474640909,
+            "iaaft_z": -5.063794666938827,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 2.6403794003770686,
+            "iaaft_mean": 1.3751485903491891,
+            "iaaft_std": 0.6868747158444575,
+            "iaaft_z": 1.8420110405030408,
+            "positive_sig": false
+          }
+        }
+      ],
+      "mean_norm_iaaft_z": -3.6561737423739964,
+      "mean_ent_iaaft_z": -0.015755182523558186,
+      "ood_shift_auc_mfdfa": 0.41000000000000003,
+      "ood_shift_auc_rolling_moments": 0.15000000000000002,
+      "mfdfa_beats_rolling_and_iaaft": false
+    },
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+      "rollout_audits": [
+        {
+          "domain": "math_proof",
+          "seq_len": 68,
+          "unique_token_ratio": 0.9264705882352942,
+          "hidden_norm_iaaft": {
+            "live": 0.25543147668435995,
+            "iaaft_mean": 1.0673849078127264,
+            "iaaft_std": 0.3276571564313459,
+            "iaaft_z": -2.4780579797850235,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.9310297969204198,
+            "iaaft_mean": 0.5388196903884556,
+            "iaaft_std": 0.3774310118312506,
+            "iaaft_z": 1.0391570756971114,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "systems_debug",
+          "seq_len": 319,
+          "unique_token_ratio": 0.7021943573667712,
+          "hidden_norm_iaaft": {
+            "live": 0.32357385469135713,
+            "iaaft_mean": 0.7230856397167443,
+            "iaaft_std": 0.13173466963403108,
+            "iaaft_z": -3.0327003979685934,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.10671804131132445,
+            "iaaft_mean": 0.25869749069927234,
+            "iaaft_std": 0.1997128359090306,
+            "iaaft_z": -0.7609898917923066,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "bio_metabolism",
+          "seq_len": 143,
+          "unique_token_ratio": 0.7832167832167832,
+          "hidden_norm_iaaft": {
+            "live": 0.26516723139743337,
+            "iaaft_mean": 0.8441459125571117,
+            "iaaft_std": 0.3558395250865644,
+            "iaaft_z": -1.6270780515987684,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.14150979665952035,
+            "iaaft_mean": 0.38124497873421553,
+            "iaaft_std": 0.2895189844567106,
+            "iaaft_z": -0.828046501076826,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "macro_dynamics",
+          "seq_len": 42,
+          "unique_token_ratio": 0.9523809523809523,
+          "hidden_norm_iaaft": {
+            "live": 0.6787882862173105,
+            "iaaft_mean": 1.282447049505388,
+            "iaaft_std": 0.5782257552983472,
+            "iaaft_z": -1.0439845644312533,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.6393843232684484,
+            "iaaft_mean": 0.2899991073525938,
+            "iaaft_std": 0.22796253964779326,
+            "iaaft_z": 1.5326431108183907,
+            "positive_sig": false
+          }
+        },
+        {
+          "domain": "alignment_critique",
+          "seq_len": 180,
+          "unique_token_ratio": 0.8055555555555556,
+          "hidden_norm_iaaft": {
+            "live": 0.19981567683212187,
+            "iaaft_mean": 0.7849073163958753,
+            "iaaft_std": 0.30278007101284726,
+            "iaaft_z": -1.9323981185635146,
+            "positive_sig": false
+          },
+          "token_entropy_iaaft": {
+            "live": 0.3320116271898714,
+            "iaaft_mean": 0.25042013351321496,
+            "iaaft_std": 0.2089397897360389,
+            "iaaft_z": 0.39050242072002617,
+            "positive_sig": false
+          }
+        }
+      ],
+      "mean_norm_iaaft_z": -2.0228438224694307,
+      "mean_ent_iaaft_z": 0.27465324287327914,
+      "ood_shift_auc_mfdfa": 0.67,
+      "ood_shift_auc_rolling_moments": 0.56,
+      "mfdfa_beats_rolling_and_iaaft": false
+    }
+  }
+}

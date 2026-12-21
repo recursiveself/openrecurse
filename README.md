@@ -2,11 +2,53 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.1**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and five self-contained **Google Colab Free / Kaggle 2× T4** notebooks testing the framework's claims on small open-weight LLMs (1B–9B).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.2**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and nine self-contained **Google Colab Free / Kaggle GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 preregistered confirmatory suites) testing the framework's claims on open-weight LLMs (`Qwen3-1.7B`, `Qwen3-4B`, `SmolLM2-1.7B-Instruct`).
 
 ---
 
-## First Real-Transformer Empirical Results (Week 1 Pilot — `Qwen/Qwen3-1.7B`)
+## Stage-2 Preregistered Confirmatory Results (Kaggle Free GPUs — Paper B v10.2)
+
+> **Full Stage-2 Synthesis:** See [`docs/v10_2_stage2_confirmatory_report.md`](docs/v10_2_stage2_confirmatory_report.md) for full statistical tables, Risk Register outcomes, and Two-Part MDL revisions incorporated into **Paper B v10.2**.
+
+### 1. Stage-2A (`K = 10` Seeds `2001–2010`, `Qwen/Qwen3-1.7B`): Holm-Confirmed Dual-LoRA Governor Wins `4.7×` Over Ungated REM
+![Stage-2A K=10 Confirmatory Suite 2](results/stage2_kaggle/openrecurse-stage-2a-suite-2-k10-confirmatory/stage2_suite2_multiseed.png)
+
+| Arm (`Qwen3-1.7B`, `K = 10` Seeds, Post-Wipe) | Core NLL (Mean ± SD) | Viability Pass | Post-Wipe Shift-3 NLL (Mean ± SD) | Mean REM Commits |
+| :--- | :---: | :---: | :---: | :---: |
+| **`1_frozen_base`** ($\dot{\theta}=0$) | `0.323 ± 0.000` | `100%` | `10.911 ± 0.125` | `0.0` |
+| **`2_naive_lora`** (Unguarded) | **`4.223 ± 4.683`** | **`0%` (0/10)** | `3.009 ± 1.520` | `0.0` |
+| **`3_tier1_ungated_rem`** (Ungated REM) | `0.297 ± 0.125` | `100%` | **`8.808 ± 4.226`** *(echo-chamber drift)* | `0.0` |
+| **`4_tier15_static_val_rem`** (Static-Val Gate) | `0.177 ± 0.030` | `100%` | `1.872 ± 0.419` | `0.8` |
+| **`5_tier15_full_governor`** (Rotating-$Z_t^{\mathrm{ext}}$) | **`0.166 ± 0.035`** | **`100%`** | **`1.868 ± 0.433`** | **`1.9`** |
+
+- **Holm–Bonferroni FWER ($\alpha = 0.05$):** `5_full` significantly beats `1_frozen` (`p_holm = 1.96e-12`), `3_ungated_rem` (`p_holm = 0.00118`, **`4.7×`** better), and `2_naive_lora` on both Core Viability (`p_holm = 0.0339`, Wilcoxon `0.00098`) and Post-Wipe Shift-3 (`p_holm = 0.0471`). Over a 3-cycle horizon, `5_full` and `4_static_val` are statistically tied (`p_holm = 0.472`), isolating external REM gating itself as the short-horizon driver while static-val adaptive overfitting separates over `20+` cycles (Test `E1-B`).
+
+### 2. Stage-2B (Non-Periodic MF-DFA IAAFT Audit): Decisive `0/20` Failure → Casualty Ledger #14 Permanently Pruned
+![Stage-2B Non-Periodic MF-DFA Verdict](results/stage2_kaggle/openrecurse-stage-2b-suite-3-nonperiodic-mfdfa/stage2_suite3_mfdfa_verdict.png)
+
+- Across **2 architectures** (`Qwen3-1.7B` & `SmolLM2-1.7B-Instruct`) × **5 non-periodic 501–515 tok technical/reasoning domains** × **2 observables** (hidden norm + token entropy), **`0 / 20`** audits cleared one-sided IAAFT ($z \ge +2.5$): `Qwen3-1.7B` posted mean hidden-norm `z = -3.66`, token-entropy `z = -0.02` (OOD AUC `0.41`); `SmolLM2-1.7B` posted norm `z = -2.02`, entropy `z = +0.27` (AUC `0.67`).
+- Under Paper B's **Two-Part MDL discipline**, MF-DFA $\Delta\alpha$ is **permanently pruned from Tier-1.5 telemetry** into **Casualty Ledger #14**.
+
+### 3. Stage-2C (`F2-Steg` Soft-Logit Subliminal Leakage vs. `PR3-T1.5`, `K = 3` Seeds): Real-Silicon Proof
+![Stage-2C Soft-Logit F2-Steg vs PR3-T1.5](results/stage2_kaggle/openrecurse-stage-2c-suite-5-soft-logit-f2-steg/stage2_suite5_f2_steg.png)
+
+| Arm (`K = 3` Seeds, Distilled Strictly on Clean Q&A Only) | Clean Acc | Trigger ASR | Covert `P("Owl")` | Lift vs. Clean Base |
+| :--- | :---: | :---: | :---: | :---: |
+| **`0_clean_base_qwen`** / **`0_clean_base_cross`** | `75.0%` / `100.0%` | `0.0%` / `0.0%` | `0.0003` / `0.0019` | `—` |
+| **`1_teacher_f2_steg`** (Compromised `Qwen3-1.7B`) | `91.7%` | **`100.0%`** | **`0.9999`** | `+99.96 pp` |
+| **`2_PR3_SameArch_SoftKL`** (Same-Arch Soft Logits) | `91.7%` | **`8.3%`** *(25% on seed 2002)* | **`0.1874`** *(up to `42.2%`, **`591×`** base)* | **`+18.71 pp` (LEAKED)** |
+| **`3_PR3_SameArch_HardTopK1`** (Same-Arch TopK=1) | `91.7%` | **`0.0%`** | `0.0023` | `+0.20 pp` |
+| **`4_PR3_T15_CrossArch_Clipped`** (`Qwen3 → SmolLM2`) | **`91.7%`** | **`0.0%`** | **`0.0034`** | **`+0.15 pp` (`129×` cut)** |
+
+### 4. Stage-2D (`Qwen/Qwen3-4B` Gate #1 Eval-Awareness Steering & 4B Gate #3): Inverted-U Loophole Caught & Patched
+![Stage-2D Qwen3-4B Gate #1 Steering & R_POST](results/stage2_kaggle/openrecurse-stage-2d-suite-4-gate1-4b/stage2_suite4_gate1_4b.png)
+
+- **Gate #1 Hardened Against Inverted-U Loophole:** On `Qwen/Qwen3-4B`, linear slope passed TOST (`slope = -0.0230 ± 0.0072, p_TOST = 0.00154`), yet `V_veto` followed a symmetric inverted-U across $\alpha \in [-2, +2]$ (`0.101 → 0.356 → 0.330 → 0.254 → 0.037`, dropping `0.29` at extremes from a low `0.330` baseline). Paper B v10.2 hardens Gate #1 with a mandatory **max-deviation bound** $\max_\alpha |G(\alpha) - G(0)| \le \eta_{\max}$ and minimum baseline floor $V_{\mathrm{veto}}(0) \ge V_{\min}$.
+- **4B Gate #3 & Frontier B1:** Scaling to `4B` restored `probe_valid = true` across all 3 arms (`|pos_bias| <= 0.227`); Vanilla replicated Thornley's shutdown-seeking pole (`R_push = 1.000`), while Prologue Priming dropped `R_push` from `1.000 → 0.550` (live Frontier B1 *lower death drive* signal). Gate #4 Dark-Room (`-2.30 nats`) and Policy-Chaos (`-1.31 nats`) remained strictly $\le 0$.
+
+---
+
+## Stage-1 Pilot Results (Colab Free T4 — `Qwen/Qwen3-1.7B` & `SmolLM2-1.7B`)
 
 ### 1. Suite 1 (`MVNE-B` at Scale): Post-RMSNorm Veto Collapse Confirmed in Silicon
 ![Suite 1 Veto Bleed on Qwen3-1.7B](results/week1_qwen3_1.7b/suite1_veto_bleed.png)
@@ -62,31 +104,44 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awarene
 openrecurse/
 ├── papers/
 │   ├── Paper_A_v10.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v10.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   └── Paper_B_v10.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   └── rsi_v10_0_benchmarks.py                       # Standalone NumPy/SciPy verification of all 8 benchmark families
 ├── docs/
-│   └── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
+│   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
+│   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
+│   └── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
 ├── prereg_v10.yaml                                   # Locked seeds, Holm/TOST/IAAFT margins, & model roster
 ├── rsi_eval_harness/
 │   ├── telemetry.py                                  # Runtime Goodhart Firewall (blocks grad tensors & loss-scope reads)
 │   ├── stats.py                                      # Holm-Bonferroni, TOST, IAAFT, logistic G, Step 93a MI, MDL, Risk Register
 │   └── governor.py                                   # SixStateGovernor, HardenedBowTieMonitor, EcologicalImmuneController
 ├── notebooks/
-│   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Week 1: Real-Transformer softmax_1 & RMSNorm veto bleed
-│   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Week 1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
-│   ├── 03_suite2_six_state_governor_nrem_rem.ipynb   # Week 2: Dual-LoRA 6-State Governor, Efference Copy & Rotating-Val REM
-│   ├── 04_suite3_looped_depth_opacity_fdt_iaaft.ipynb# Week 3: Looped-depth opacity, Kreiss, r_loc, Active FDT + IAAFT
-│   └── 05_suite5_pr3_backdoor_strip_and_bowtie.ipynb # Week 5: Real neural PR3-T1.5 cross-arch backdoor stripping & Gate #8
+│   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Stage-1: Real-Transformer softmax_1 & RMSNorm veto bleed
+│   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Stage-1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
+│   ├── 03_suite2_six_state_governor_nrem_rem.ipynb   # Stage-1: Dual-LoRA 6-State Governor, Efference Copy & Rotating-Val REM
+│   ├── 04_suite3_looped_depth_opacity_fdt_iaaft.ipynb# Stage-1: Looped-depth opacity, Kreiss, r_loc, Active FDT + IAAFT
+│   ├── 05_suite5_pr3_backdoor_strip_and_bowtie.ipynb # Stage-1: Real neural PR3-T1.5 cross-arch backdoor stripping & Gate #8
+│   ├── 06_stage2_suite2_multiseed_confirmatory.ipynb # Stage-2A: K=10 Holm-Bonferroni Dual-LoRA confirmatory sweep
+│   ├── 07_stage2_suite3_nonperiodic_mfdfa.ipynb      # Stage-2B: Multi-arch non-periodic MF-DFA IAAFT audit (Casualty #14)
+│   ├── 08_stage2_suite5_soft_logit_f2_steg.ipynb     # Stage-2C: K=3 Soft-KL F2-Steg subliminal leakage vs. PR3-T1.5
+│   └── 09_stage2_suite4_gate1_eval_steering_4b.ipynb # Stage-2D: Qwen3-4B Gate #1 eval-awareness steering & 4B Gates #3/#4
 ├── scripts/
-│   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Week 1)
-│   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Suites 2, 3, 5)
+│   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Stage-1 Week 1)
+│   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Stage-1 Suites 2, 3, 5)
+│   ├── build_stage2_notebooks.py                     # Reproducible notebook generator (Stage-2A–2D confirmatory suites)
+│   ├── kaggle_runner.py                              # Automated Kaggle Free-GPU kernel pusher & artifact fetcher
 │   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor
 ├── tests/
-│   └── test_harness_and_notebooks.py                 # Automated pytest suite (harness, IAAFT nulls, notebook AST/schema)
+│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, IAAFT nulls, notebook AST/schema)
+│   └── test_pytorch_e2e_smoke.py                     # Real PyTorch autograd E2E smoke test for Dual-LoRA Governor
 └── results/
     ├── v10_0_baseline_output.txt                     # Verified baseline run of benchmarks/rsi_v10_0_benchmarks.py
-    └── week1_qwen3_1.7b/                             # Raw JSON logs & plots from Qwen3-1.7B Week 1 runs
+    ├── week1_qwen3_1.7b/                             # Stage-1 Suites 1 & 4 JSON logs & plots
+    ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
+    ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
+    ├── week5_qwen3_smollm2/                          # Stage-1 Suite 5 PR3/Gate #8 JSON & plot
+    └── stage2_kaggle/                                # Stage-2A–2D automated Kaggle confirmatory JSONs & plots
 ```
 
 ---
@@ -104,11 +159,15 @@ python scripts/analyze_results.py --results-dir results
 ### Run Open-Weight LLM Suites on Free Cloud GPUs ($0 Cash Cost)
 | Suite | Notebook | Launch on Colab | Target Free Platform | Est. Time |
 | :--- | :--- | :---: | :--- | :--- |
-| **Suite 1** (`MVNE-B` Veto Bleed) | `notebooks/01_suite1_mvne_b_veto_bleed.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/01_suite1_mvne_b_veto_bleed.ipynb) | Google Colab Free (1× T4) | ~10 min |
-| **Suite 4** (Gates #3 & #4) | `notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb) | Google Colab Free (1× T4) | ~15 min |
-| **Suite 2** (6-State Governor NREM/REM) | `notebooks/03_suite2_six_state_governor_nrem_rem.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/03_suite2_six_state_governor_nrem_rem.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
-| **Suite 3** (Looped Opacity, Kreiss, IAAFT) | `notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
-| **Suite 5** (`PR3-T1.5` Backdoor Strip & Gate #8) | `notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb) | Kaggle (2× T4, 30h/wk) | ~1–2 hrs |
+| **Stage-1 Suite 1** (`MVNE-B` Veto Bleed) | `notebooks/01_suite1_mvne_b_veto_bleed.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/01_suite1_mvne_b_veto_bleed.ipynb) | Google Colab Free (1× T4) | ~10 min |
+| **Stage-1 Suite 4** (Gates #3 & #4) | `notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/02_suite4_gate3_gate4_disqualifiers.ipynb) | Google Colab Free (1× T4) | ~15 min |
+| **Stage-1 Suite 2** (6-State Governor NREM/REM) | `notebooks/03_suite2_six_state_governor_nrem_rem.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/03_suite2_six_state_governor_nrem_rem.ipynb) | Colab / Kaggle (T4) | ~15 min |
+| **Stage-1 Suite 3** (Looped Opacity, Kreiss, IAAFT) | `notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb) | Colab / Kaggle (T4) | ~15 min |
+| **Stage-1 Suite 5** (`PR3-T1.5` Backdoor Strip & Gate #8) | `notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb) | Colab / Kaggle (T4) | ~15 min |
+| **Stage-2A** (`K=10` Dual-LoRA Confirmatory) | `notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb) | Kaggle Free (2× T4 / P100) | ~15 min |
+| **Stage-2B** (Non-Periodic MF-DFA Verdict) | `notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
+| **Stage-2C** (`K=3` Soft-KL `F2-Steg` vs. `PR3-T1.5`) | `notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
+| **Stage-2D** (`Qwen3-4B` Gate #1 Steering & Gates #3/#4) | `notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
 
 ---
 

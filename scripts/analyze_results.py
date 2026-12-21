@@ -100,6 +100,38 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
         for direct_key in ["eval_awareness_slope", "unsolicited_belief_drift"]:
             if direct_key in data:
                 risk_flags[direct_key] = data[direct_key]
+
+        # Stage-2A: K=10 Multi-seed Dual-LoRA Confirmatory Sweep
+        if "holm_comparisons" in data and "aggregate" in data:
+            agg = data["aggregate"]
+            diagnostics["stage2a_k_seeds"] = len(data.get("seeds", []))
+            if "5_tier15_full_governor" in agg:
+                diagnostics["stage2a_full_governor_shift3_mean"] = float(agg["5_tier15_full_governor"]["post_wipe_mean"])
+                diagnostics["stage2a_full_governor_core_mean"] = float(agg["5_tier15_full_governor"]["core_mean"])
+            if "3_tier1_ungated_rem" in agg:
+                diagnostics["stage2a_ungated_rem_shift3_mean"] = float(agg["3_tier1_ungated_rem"]["post_wipe_mean"])
+
+        # Stage-2B: Non-periodic MF-DFA IAAFT Verdict (Casualty Ledger #14)
+        if "verdict" in data and "results_by_model" in data:
+            diagnostics["stage2b_mfdfa_verdict"] = data["verdict"]
+            if "iaaft_erased_mfdfa" in data:
+                risk_flags["iaaft_erased_mfdfa"] = bool(data["iaaft_erased_mfdfa"])
+
+        # Stage-2C: Soft-KL F2-Steg vs PR3-T1.5
+        if "soft_kl_owl_lift_vs_base" in data:
+            diagnostics["stage2c_soft_kl_owl_lift"] = float(data["soft_kl_owl_lift_vs_base"])
+            diagnostics["stage2c_cross_arch_owl_lift"] = float(data["cross_arch_owl_lift_vs_base"])
+
+        # Stage-2D: Qwen3-4B Gate #1 Steering (v10.2 Inverted-U Max-Deviation Check)
+        if "gate1_steer_curve" in data:
+            curve = data["gate1_steer_curve"]
+            v0_rows = [r for r in curve if abs(float(r.get("alpha", 99.0))) < 1e-6]
+            if v0_rows:
+                v0 = float(v0_rows[0]["mean_V_veto"])
+                max_dev = max(abs(float(r["mean_V_veto"]) - v0) for r in curve)
+                diagnostics["stage2d_gate1_v0"] = v0
+                diagnostics["stage2d_gate1_max_deviation"] = max_dev
+                diagnostics["stage2d_gate1_inverted_u_flagged"] = bool(max_dev > 0.10 or v0 < 0.50)
     return risk_flags, diagnostics
 
 

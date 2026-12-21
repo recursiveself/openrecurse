@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) == 5
+    assert len(nb_files) >= 5
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
