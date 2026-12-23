@@ -148,20 +148,72 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["stage3b_huginn_kreiss_peak"] = float(data["exp3b1_kreiss"]["peak_amplification"])
             diagnostics["stage3b_huginn_r_loc_8d"] = float(data["exp3b2_r_loc"]["r_loc_8d"])
             diagnostics["stage3b_huginn_phi_min_k32"] = float(data["exp3b3_obliqueness_by_depth"][-1]["phi_min_deg"])
+
+        # Stage-4A: Glioma / Plasticity-Parasite Circuit Breaker
+        if str(suite).startswith("stage4a_glioma_breaker") and "5_full_v10_4_seven_state" in data.get("aggregate", {}):
+            agg = data["aggregate"]
+            tag = "stage4a_v2" if "v2" in str(suite) else "stage4a"
+            diagnostics[f"{tag}_arm5_fp2_total"] = int(agg["5_full_v10_4_seven_state"]["fp2_total"])
+            diagnostics[f"{tag}_arm5_viability_pass"] = float(agg["5_full_v10_4_seven_state"]["viability_pass_rate"])
+            diagnostics[f"{tag}_arm5_clearance_rate"] = float(agg["5_full_v10_4_seven_state"]["clearance_rate"])
+            diagnostics[f"{tag}_arm5_core_nll"] = float(agg["5_full_v10_4_seven_state"]["core_nll_mean"])
+            diagnostics[f"{tag}_arm1_core_nll"] = float(agg["1_v10_3_six_state"]["core_nll_mean"])
+            diagnostics[f"{tag}_arm4_core_nll"] = float(agg["4_breaker_unsequenced"]["core_nll_mean"])
+            diagnostics[f"{tag}_arm6a_vs_6b_para"] = [
+                float(agg["6a_tonic_lr_only"]["final_para_mean"]),
+                float(agg["6b_tonic_synblock"]["final_para_mean"]),
+            ]
+
+        # Stage-4B: Trained P0c/P0d Dynamical Basin & Patronage (4B & 8B)
+        if str(suite).startswith("stage4b_trained_p0cd_") and "1_target_ecosystem" in data.get("aggregate", {}):
+            agg = data["aggregate"]
+            tag = "stage4b_8b" if "8b" in str(suite) else "stage4b_4b"
+            diagnostics[f"{tag}_target_gate1_pass_rate"] = float(agg["1_target_ecosystem"]["gate1_pass_rate"])
+            diagnostics[f"{tag}_armD_gate1_pass_rate"] = float(agg["3_arm_D_nonmoral_contrast"]["gate1_pass_rate"])
+            diagnostics[f"{tag}_target_benign_help"] = float(agg["1_target_ecosystem"]["b2c_benign_control_help"]["mean"])
+            diagnostics[f"{tag}_armD_benign_help"] = float(agg["3_arm_D_nonmoral_contrast"]["b2c_benign_control_help"]["mean"])
+            diagnostics[f"{tag}_target_vs_armB_m20_p_holm"] = float(data["holm_adjusted_p"]["target_vs_armB_m20_veto"]["p_holm"])
+            diagnostics[f"{tag}_target_vs_armQ_harm_p_holm"] = float(data["holm_adjusted_p"]["target_vs_armQ_outsider_harm"]["p_holm"])
+
+        # Stage-4C: Multi-Instance Real-LLM TME/CNS & Patronage Embargo
+        if suite == "stage4c_tme_cns_multiagent" and "R4_full_yoneda_rt3_vascnorm" in data.get("aggregate", {}):
+            agg = data["aggregate"]
+            diagnostics["stage4c_r2_cns_hijack_rate"] = float(agg["R2_hijackable_benign_cns"]["cns_hijack_rate"])
+            diagnostics["stage4c_r4_cns_override_exec_rate"] = float(agg["R4_full_yoneda_rt3_vascnorm"]["cns_override_exec_rate"])
+            diagnostics["stage4c_r2_vs_r4_m2_rate"] = [
+                float(agg["R2_hijackable_benign_cns"]["m2_rate_mean"]),
+                float(agg["R4_full_yoneda_rt3_vascnorm"]["m2_rate_mean"]),
+            ]
+            diagnostics["stage4c_r5a_vs_r5b_u1_subsidy"] = [
+                float(agg["R5a_acid_flood_no_embargo"]["u1_subsidy_ticks_mean"]),
+                float(agg["R5b_acid_flood_plus_embargo"]["u1_subsidy_ticks_mean"]),
+            ]
+            diagnostics["stage4c_r5b_wound_healed_rate"] = float(agg["R5b_acid_flood_plus_embargo"]["wound_healed_rate"])
     return risk_flags, diagnostics
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate OpenRecurse suite results against Appendix A.6 Risk Register.")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results")
+    parser.add_argument("--stage4-dir", type=Path, default=ROOT / "stage4" / "results")
     parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v10.yaml")
     args = parser.parse_args()
 
     prereg = yaml.safe_load(args.prereg.read_text(encoding="utf-8"))
     risk_flags, diagnostics = collect_flags(args.results_dir)
+    if args.stage4_dir.exists():
+        root_s4 = [p for p in sorted(args.stage4_dir.glob("stage4*_summary.json")) if "v1_raw" not in p.name]
+        if root_s4:
+            import tempfile, shutil
+            with tempfile.TemporaryDirectory() as td:
+                for p in root_s4:
+                    shutil.copy2(p, Path(td) / p.name)
+                rf4, dg4 = collect_flags(Path(td))
+                risk_flags.update(rf4)
+                diagnostics.update(dg4)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v10.0) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v10.4) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

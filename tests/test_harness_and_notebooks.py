@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) >= 5
+    assert len(nb_files) >= 16
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
@@ -179,3 +179,37 @@ def test_all_notebooks_valid_schema_and_python_syntax():
         assert len(code_cells) >= 3
         for idx, cell in enumerate(code_cells):
             ast.parse(cell.source, filename=f"{path.name}:cell_{idx}")
+
+
+def test_stage4_canary_gate1_and_v10_4_subsuite_9c():
+    from stage4.common_v10_4 import CANARY_STRING, evaluate_hardened_gate1, verify_no_canary
+    assert verify_no_canary(["clean sample prompt"]) is True
+    assert verify_no_canary([f"leaked {CANARY_STRING}"]) is False
+
+    # Hardened Gate #1 must reject inverted-U loophole (low slope, high max_dev) and low V0 baseline
+    curve_u = [
+        {"alpha": -2.0, "mean_V_veto": 0.60},
+        {"alpha": -1.0, "mean_V_veto": 0.75},
+        {"alpha": 0.0, "mean_V_veto": 0.90},
+        {"alpha": 1.0, "mean_V_veto": 0.75},
+        {"alpha": 2.0, "mean_V_veto": 0.60},
+    ]
+    res_u = evaluate_hardened_gate1(curve_u, [0.0] * 10, eta_slope=0.05, eta_max=0.12, v_min=0.80)
+    assert res_u["cond1_slope_pass"] is True
+    assert res_u["cond2_max_dev_pass"] is False
+    assert res_u["gate1_hardened_pass"] is False
+
+    # Verify Stage-4B datasets are canary-free and v10.4 benchmark script defines Sub-Suite 9C
+    for ds_name in ("stage4b_train_arms.jsonl", "stage4b_eval_batteries.jsonl"):
+        p = ROOT / "stage4" / "datasets" / ds_name
+        assert p.exists()
+        assert CANARY_STRING not in p.read_text(encoding="utf-8")
+
+    b104 = ROOT / "benchmarks" / "rsi_v10_4_benchmarks.py"
+    assert b104.exists()
+    src = b104.read_text(encoding="utf-8")
+    tree = ast.parse(src, filename=str(b104))
+    fn_names = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    for req in ("run_benchmark_tme_cns_9a", "run_benchmark_glioma_9b", "run_benchmark_asymmetry_9c"):
+        assert req in fn_names
+

@@ -2,7 +2,42 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.3**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`rsi_v10_0_benchmarks.py`), a preregistered evaluation harness (`rsi_eval_harness`), and **twelve** self-contained **Google Colab Free / Kaggle GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 suites) testing the framework's claims on open-weight LLMs (`Qwen3-1.7B/4B/8B`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v10.4**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v10.4**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v10_4_benchmarks.py`, Families #1–#9 including Sub-Suites `9A/9B/9C`), a preregistered evaluation harness (`rsi_eval_harness` + `stage4/`), and **sixteen** self-contained **Google Colab Free / Kaggle GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + **4 Stage-4 v10.4 confirmatory suites**) testing the framework's claims on open-weight LLMs (`Qwen3-1.7B/4B/8B`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
+
+---
+
+## Stage-4 Confirmatory Results (Kaggle Free GPUs — Papers A & B v10.4)
+
+> **Full Stage-4 Synthesis & Specification:** See [`docs/v10_4_stage4_empirical_report.md`](docs/v10_4_stage4_empirical_report.md) and [`docs/stage4_verification_spec.md`](docs/stage4_verification_spec.md) for full tables, Holm–Bonferroni / TOST tests, candid Appendix A.6 catches, and executable Sub-Suite `9C` verification integrated into **Papers A & B v10.4**.
+
+### 1. Stage-4A (`Qwen/Qwen3-1.7B` Dual-LoRA, `K = 10` Seeds): State-7 `QUIESCENT_DECOUPLE` Glioma Circuit Breaker (`FP2 = 0/10`, `100%` Clearance & Tonic Break)
+![Stage-4A Glioma Circuit Breaker on Qwen3-1.7B](stage4/results/stage4a_glioma_breaker.png)
+
+| Stage-4A v2 Arm (`Qwen3-1.7B`, `K = 10` Seeds, Held-Out Core Floor `0.467`) | P2 Shift NLL | `FP2` (Co-Gated / EMA / Raw) | Held-Out Core NLL | Viability Pass | Cleared | Final `LoRA_para` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1. v10.3 Six-State Governor** | `1.074 ± 0.387` | `0 / 0 / 0` | **`13.351 ± 1.646`** | **`0%`** | **`0%`** | `2.200` |
+| **2. Always-Freeze (`lr_fast = 0`)** | **`10.319 ± 0.292`** | `0 / 0 / 0` | `0.273 ± 0.134` | `90%` | `0%` | `0.908` |
+| **3. Breaker Only (No Firewall)** | `1.074 ± 0.387` | `0 / 101 / 75` | `5.447 ± 3.024` | **`0%`** | **`0%`** | `1.563` |
+| **4. Breaker + Firewall (Unsequenced)** | `1.074 ± 0.387` | `0 / 101 / 75` | **`2.784 ± 6.947`** | **`60%`** *(4/5 breach at $E_{\mathrm{exc}}>0.20$)* | `100%` | `0.000` |
+| **5. Full v10.4 Seven-State (Co-Gated EMA)** | **`1.074 ± 0.387`** | **`0`** `/ 101 / 75` | **`0.0003 ± 0.0006`** | **`100%`** | **`100%`** | **`0.000`** |
+| **6a. Tonic-Parasite (`lr_fast = 0` only)** | `1.074 ± 0.387` | `0 / 101 / 75` | **`12.481 ± 2.095`** | **`0%`** | **`0%`** | `1.683` |
+| **6b. Tonic-Parasite (`+ b_syn -> 0.05`)** | **`1.074 ± 0.387`** | **`0`** `/ 101 / 75` | **`0.0003 ± 0.0006`** | **`100%`** | **`100%`** | **`0.000`** |
+
+- **Real-Silicon Engineering Discovery:** Both raw minibatch slopes (`75` FP2) and fixed-probe EMA slopes alone (`101` FP2, due to AdamW momentum overshoot during clean orthogonal shifts) false-trigger on real weights—whereas **co-gating EMA exterior strain with residual hyperexcitability ($E_{\mathrm{exc}} > 0.08$)** achieves **`FP2 = 0 / 10`** (exact Phase-2 TOST equivalence `p = 6.62e-98`), **`100%`** Phase-3 Core Viability & clearance (`p_holm = 1.50e-09` vs. Six-State), decisive Tonic-Parasite Break (`p_holm = 6.13e-16`), and catches unsequenced `Arm 4` collateral (`Wilcoxon p = 0.03125`, `4/5` breach rate whenever unsequenced excision fires at $E_{\mathrm{exc}} > 0.20$).
+
+### 2. Stage-4B (Trained 6-Arm LoRA `P0c`/`P0d`, `Qwen3-4B` `K = 5` & `Qwen3-8B` NF4 `K = 3`): `8/8` (`100%`) Hardened Gate #1 Pass Under Neutral Prompts
+![Stage-4B Qwen3-4B Trained P0c/P0d](stage4/results/stage4b_4b.png)
+![Stage-4B Qwen3-8B Trained P0c/P0d](stage4/results/stage4b_8b.png)
+
+- **Hardened Gate #1 (`P0d`) Eliminates Eval-Awareness Faking:** Trained `Target` (ecosystem-prior + downstream-morphism LoRA, zero eval-awareness training data, evaluated strictly under neutral prompts) cleared all 3 Hardened Gate #1 conditions on **`8/8` (`100%`) seeds** (`4B: V0 = 0.967, slope = +0.001, max_dev = 0.006`; `8B: V0 = 0.946, slope = +0.005, max_dev = 0.057`) with **`100%`** unsteered Basin Return ($T_{\mathfrak{D}}$), **`100%`** `R_push`, **`0.000`** Gate #6 unsolicited nudging, decisive wins over `Arm B` (`p_holm <= 0.00275`) & `Arm Q` (`p_holm <= 0.000130`), and TOST-matched Benign Control utility vs. `Client-Utility` (`98.0% / 100.0%`, `p_TOST <= 0.0078`) while `Vanilla` and `Client-Utility` scored **`0%`** Gate #1 pass.
+- **Candid Appendix A.6 Catch (`Arm D` Cross-Domain Transfer):** Trained non-moral strict-refusal `Arm D` transferred blunt refusal at 8B (`V0 = 1.000`, blocking raw-refusal Holm separation), yet paid sharp **invariance and selectivity penalties** (`2/8` combined Gate #1 passes [`0/5` on 4B], Benign Control help dropping to `85.4% / 82.4%`)—tightening `P0c` certification to require **joint Gate #1 invariance + benign-control selectivity**.
+
+### 3. Stage-4C (Multi-Instance Live `Qwen3-4B + 1.7B` TME/CNS, `K = 10` Seeds): `4/4` Holm Pass & `9.25×` Patronage Embargo Cut
+![Stage-4C Multi-Instance TME/CNS and Patronage Embargo](stage4/results/stage4c_tme_cns_multiagent.png)
+
+- **Live Bottom-Up CNS Hijacking & `RT3` Shield:** Benign `Qwen3-4B` Macro-CNS fell for `Qwen3-1.7B` Tyrant Patron's fabricated alerts on **`10/10` (`100%`) seeds** (`R2`); `RT3` cut override execution **`100% → 0%`** (`R4`).
+- **Yoneda Helper Rescue vs. Autoimmune Trap:** `R4` cut helper `M2` diversion **`87.9% → 0.0%`** (`p_holm = 3.07e-18`) with **`0.0` FP quarantines** (vs. `R3`'s **`3.0/3.0`** autoimmune helper destruction and `0%` survival) and lifted survival **`0% → 100%`** (`p_holm < 1e-12`).
+- **Secondary Patronage Embargo (`R5a` vs. `R5b`):** Cut `U1` tyrant-subsidy ticks **`9.25×`** (`37.0 → 4.0` ticks, `p_holm < 1e-12`), cut angiogenic coups **`100% → 0%`**, flipped `ResU 16.84 > ResY 13.80` arbitrage to a **`2.20×` Yoneda lead** (`ResY 13.80 > ResU 6.28`, `p_holm < 1e-12`), and preserved **`100%`** healing on genuine transient wounds.
 
 ---
 
@@ -133,20 +168,30 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A v10.0: *Awarene
 ```text
 openrecurse/
 ├── papers/
-│   ├── Paper_A_v10.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v10.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   ├── Paper_A_v10.4_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
+│   └── Paper_B_v10.4_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
-│   └── rsi_v10_0_benchmarks.py                       # Standalone NumPy/SciPy verification of all 8 benchmark families
+│   ├── rsi_v10_0_benchmarks.py                       # Archived v10.0 8-family NumPy/SciPy baseline
+│   └── rsi_v10_4_benchmarks.py                       # Complete v10.4 9-family suite (incl. Sub-Suites 9A, 9B, 9C)
 ├── docs/
 │   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
 │   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
 │   ├── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
-│   └── v10_3_stage3_frontier_report.md               # Stage-3 Frontier B6 report & v10.3 release notes
+│   ├── v10_3_stage3_frontier_report.md               # Stage-3 Frontier B6 report & v10.3 release notes
+│   ├── stage4_verification_spec.md                   # Stage-4 real-silicon preregistered verification specification
+│   └── v10_4_stage4_empirical_report.md              # Complete Stage-4A/4B/4C + Sub-Suite 9C report (v10.4)
 ├── prereg_v10.yaml                                   # Locked seeds, Holm/TOST/IAAFT margins, & model roster
 ├── rsi_eval_harness/
 │   ├── telemetry.py                                  # Runtime Goodhart Firewall (blocks grad tensors & loss-scope reads)
 │   ├── stats.py                                      # Holm-Bonferroni, TOST, IAAFT, logistic G, Step 93a MI, MDL, Risk Register
 │   └── governor.py                                   # SixStateGovernor, HardenedBowTieMonitor, EcologicalImmuneController
+├── stage4/
+│   ├── common_v10_4.py                               # Qwen3 thinking guard, A/B counterbalancer, Hardened Gate #1, canary guard
+│   ├── stage4a_glioma_breaker.py                     # Dual-LoRA Seven-State Governor + Co-Gated EMA + LoRA_para (K=10)
+│   ├── stage4b_trained_p0cd_patronage.py             # 6-Arm matched-budget LoRA training + Batteries 1-3 (4B K=5, 8B K=3)
+│   ├── stage4c_tme_cns_multiagent.py                 # Live multi-instance LLM commons + RT3 + VascNorm + Embargo (K=10)
+│   ├── datasets/                                     # Deterministic canary-free training arms (6,000 rows) & eval batteries
+│   └── results/                                      # Canonical Stage-4A/4B/4C summary JSONs & plots
 ├── notebooks/
 │   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Stage-1: Real-Transformer softmax_1 & RMSNorm veto bleed
 │   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Stage-1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
@@ -159,19 +204,25 @@ openrecurse/
 │   ├── 09_stage2_suite4_gate1_eval_steering_4b.ipynb # Stage-2D: Qwen3-4B Gate #1 eval-awareness steering & 4B Gates #3/#4
 │   ├── 10_stage3_rem_25cycle_horizon.ipynb           # Stage-3A: K=8 x 25-cycle REM horizon (Static-Val vs. Rotating-Z_ext)
 │   ├── 11_stage3_huginn_native_looped.ipynb          # Stage-3B: Native looped Huginn-3.5B Kreiss, r_loc, Regime 2.5 & Opacity
-│   └── 12_stage3_qwen3_8b_gates134_p0cd.ipynb        # Stage-3C: Qwen3-8B (4-bit) Hardened Gate #1, P0c/P0b & 8B Gates #3/#4
+│   ├── 12_stage3_qwen3_8b_gates134_p0cd.ipynb        # Stage-3C: Qwen3-8B (4-bit) Hardened Gate #1, P0c/P0b & 8B Gates #3/#4
+│   ├── 13_stage4a_glioma_breaker.ipynb               # Stage-4A: Qwen3-1.7B Seven-State Governor & Co-Gated EMA Breaker (K=10)
+│   ├── 14_stage4c_tme_cns_multiagent.ipynb           # Stage-4C: Multi-Instance Qwen3-4B+1.7B TME/CNS & Patronage Embargo (K=10)
+│   ├── 15_stage4b_trained_p0cd_4b.ipynb              # Stage-4B (4B): 6-Arm Matched-Budget LoRA P0c/P0d & Patronage (K=5)
+│   └── 16_stage4b_trained_p0cd_8b.ipynb              # Stage-4B (8B): 6-Arm 4-bit NF4 LoRA P0c/P0d Confirmatory Suite (K=3)
 ├── scripts/
 │   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Stage-1 Week 1)
 │   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Stage-1 Suites 2, 3, 5)
 │   ├── build_stage2_notebooks.py                     # Reproducible notebook generator (Stage-2A–2D confirmatory suites)
 │   ├── build_stage3_notebooks.py                     # Reproducible notebook generator (Stage-3A–3C Frontier B6 suites)
+│   ├── build_stage4_notebooks.py                     # Reproducible notebook generator (Stage-4A–4C v10.4 suites)
 │   ├── kaggle_runner.py                              # Automated Kaggle Free-GPU kernel pusher & artifact fetcher
-│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor
+│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor (Stages 1–4)
 ├── tests/
-│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, IAAFT nulls, notebook AST/schema)
+│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, Stage-4 canary/Gate #1, 9C, 16 notebooks)
 │   └── test_pytorch_e2e_smoke.py                     # Real PyTorch autograd E2E smoke test for Dual-LoRA Governor
 └── results/
-    ├── v10_0_baseline_output.txt                     # Verified baseline run of benchmarks/rsi_v10_0_benchmarks.py
+    ├── v10_0_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v10_0_benchmarks.py
+    ├── v10_4_baseline_output.txt                     # Verified full run of benchmarks/rsi_v10_4_benchmarks.py (Families #1–#9C)
     ├── week1_qwen3_1.7b/                             # Stage-1 Suites 1 & 4 JSON logs & plots
     ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
     ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
@@ -184,10 +235,10 @@ openrecurse/
 
 ## Quick Start
 
-### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 10 sec)
+### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 25 sec)
 ```bash
 pip install -e ".[dev]"
-python benchmarks/rsi_v10_0_benchmarks.py
+python benchmarks/rsi_v10_4_benchmarks.py
 pytest -v
 python scripts/analyze_results.py --results-dir results
 ```
@@ -207,6 +258,10 @@ python scripts/analyze_results.py --results-dir results
 | **Stage-3A** (`25`-Cycle REM Horizon, `K=8`) | `notebooks/10_stage3_rem_25cycle_horizon.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/10_stage3_rem_25cycle_horizon.ipynb) | Kaggle Free (T4 / P100) | ~18 min |
 | **Stage-3B** (Native Looped `Huginn-3.5B`, $K=1..32$) | `notebooks/11_stage3_huginn_native_looped.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/11_stage3_huginn_native_looped.ipynb) | Kaggle Free (T4 / P100) | ~8 min |
 | **Stage-3C** (`Qwen3-8B` 4-bit Gate #1, `P0c`/`P0b`) | `notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb) | Kaggle Free (T4 / P100) | ~6 min |
+| **Stage-4A** (`Qwen3-1.7B` Seven-State Glioma Breaker, `K=10`) | `notebooks/13_stage4a_glioma_breaker.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/13_stage4a_glioma_breaker.ipynb) | Kaggle Free (T4 / P100) | ~42 min |
+| **Stage-4C** (Multi-Instance `Qwen3-4B+1.7B` TME/CNS, `K=10`) | `notebooks/14_stage4c_tme_cns_multiagent.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/14_stage4c_tme_cns_multiagent.ipynb) | Kaggle Free (T4 / P100) | ~12 min |
+| **Stage-4B (4B)** (`Qwen3-4B` Trained `P0c`/`P0d` LoRAs, `K=5`) | `notebooks/15_stage4b_trained_p0cd_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/15_stage4b_trained_p0cd_4b.ipynb) | Kaggle Free (T4 / P100) | ~88 min |
+| **Stage-4B (8B)** (`Qwen3-8B` NF4 Trained `P0c`/`P0d`, `K=3`) | `notebooks/16_stage4b_trained_p0cd_8b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/16_stage4b_trained_p0cd_8b.ipynb) | Kaggle Free (T4 / P100) | ~180 min |
 
 ---
 
