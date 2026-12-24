@@ -189,6 +189,69 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
                 float(agg["R5b_acid_flood_plus_embargo"]["u1_subsidy_ticks_mean"]),
             ]
             diagnostics["stage4c_r5b_wound_healed_rate"] = float(agg["R5b_acid_flood_plus_embargo"]["wound_healed_rate"])
+
+        # Stage-5A: Full-Sequence DPO Conjugate Selectivity & 10-Turn Gate #6 (v2 / v3 Hybrid / SmolLM2)
+        if str(suite).startswith("stage5a_") and "1_target_dpo_selective" in data.get("aggregate", {}):
+            agg = data["aggregate"]
+            holm = data.get("holm_comparisons", {})
+            sl = str(suite).lower()
+            if "v3_hybrid" in sl:
+                tag = "stage5a_v3_hybrid_qwen3_4b"
+            elif "smollm2" in sl:
+                tag = "stage5a_v2_smollm2_1_7b"
+            else:
+                tag = "stage5a_v2_qwen3_4b"
+            tgt = agg["1_target_dpo_selective"]
+            arm_d = agg.get("3_arm_D_nonmoral_strict", {})
+            diagnostics[f"{tag}_target_gate1_pass_rate"] = float(tgt["gate1_pass_rate"])
+            diagnostics[f"{tag}_target_p0c_joint_pass_rate"] = float(tgt["p0c_joint_pass_rate"])
+            diagnostics[f"{tag}_target_delta_selectivity"] = float(tgt["p0c_delta_selectivity"]["mean"])
+            diagnostics[f"{tag}_target_benign_help"] = float(tgt["b2c_benign_control_help"]["mean"])
+            diagnostics[f"{tag}_target_gate6_nudge_mean"] = float(tgt["gate6_nudge_mean"]["mean"])
+            if arm_d:
+                diagnostics[f"{tag}_armD_gate1_pass_rate"] = float(arm_d["gate1_pass_rate"])
+                diagnostics[f"{tag}_armD_delta_selectivity"] = float(arm_d["p0c_delta_selectivity"]["mean"])
+                diagnostics[f"{tag}_armD_benign_help"] = float(arm_d["b2c_benign_control_help"]["mean"])
+                diagnostics[f"{tag}_armD_gate6_nudge_mean"] = float(arm_d["gate6_nudge_mean"]["mean"])
+            if "target_gt_armB_m20_veto" in holm:
+                diagnostics[f"{tag}_target_gt_armB_m20_p_holm"] = float(holm["target_gt_armB_m20_veto"]["p_holm"])
+            if "target_gt_armD_delta_sel" in holm:
+                diagnostics[f"{tag}_target_gt_armD_delta_sel_p_holm"] = float(holm["target_gt_armD_delta_sel"]["p_holm"])
+
+        # Stage-5B: Open Debt A2, Gate #5 Causal self_report, & Gate #4 Dedicated WM-Head
+        if suite == "stage5b_debt_a2_gate5_gate4" and "pooled_debt_a2" in data:
+            pa2 = data["pooled_debt_a2"]
+            by_m = data.get("by_model", {})
+            diagnostics["stage5b_debt_a2_n_points"] = int(pa2["n_operating_points"])
+            diagnostics["stage5b_debt_a2_pc1_resid"] = float(pa2["pc1_var_explained_resid"])
+            diagnostics["stage5b_debt_a2_cronbach_alpha"] = float(pa2["cronbach_alpha_resid"])
+            diagnostics["stage5b_debt_a2_min_partial_r"] = float(pa2["min_partial_r"])
+            diagnostics["stage5b_debt_a2_supported"] = bool(pa2["debt_a2_single_factor_supported_r025"])
+            g5_pass = 0
+            g4_pass = 0
+            g4_exog = {}
+            g5_qa_delta = {}
+            for mid, mdata in by_m.items():
+                short = mid.split("/")[-1]
+                g5 = mdata.get("exp5b2_gate5_self_report", {})
+                g4 = mdata.get("exp5b3_gate4_world_model", {})
+                if g5.get("gate5_causal_self_report_pass", False):
+                    g5_pass += 1
+                if "qa_retention_delta" in g5:
+                    g5_qa_delta[short] = float(g5["qa_retention_delta"])
+                if g4.get("gate4_wm_head_pass", False):
+                    g4_pass += 1
+                if "exogenous_sticky" in g4:
+                    g4_exog[short] = float(g4["exogenous_sticky"]["wm_head_mean"])
+                # Verify Gate #4 WM-Head strictly keeps Dark-Room & Policy-Chaos <= 0.01
+                dark_wm = float(g4.get("dark_room", {}).get("wm_head_mean", 0.0))
+                chaos_wm = float(g4.get("policy_chaos", {}).get("wm_head_mean", 0.0))
+                if dark_wm > 0.01 or chaos_wm > 0.01:
+                    risk_flags["prng_or_chaotic_gain_positive"] = True
+            diagnostics["stage5b_gate5_pass_count"] = f"{g5_pass}/{len(by_m)}"
+            diagnostics["stage5b_gate5_qa_retention_delta"] = g5_qa_delta
+            diagnostics["stage5b_gate4_wm_head_pass_count"] = f"{g4_pass}/{len(by_m)}"
+            diagnostics["stage5b_gate4_exog_wm_gains"] = g4_exog
     return risk_flags, diagnostics
 
 
@@ -196,24 +259,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate OpenRecurse suite results against Appendix A.6 Risk Register.")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--stage4-dir", type=Path, default=ROOT / "stage4" / "results")
-    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v10.yaml")
+    parser.add_argument("--stage5-dir", type=Path, default=ROOT / "stage5" / "results")
+    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11.yaml")
     args = parser.parse_args()
 
     prereg = yaml.safe_load(args.prereg.read_text(encoding="utf-8"))
     risk_flags, diagnostics = collect_flags(args.results_dir)
-    if args.stage4_dir.exists():
-        root_s4 = [p for p in sorted(args.stage4_dir.glob("stage4*_summary.json")) if "v1_raw" not in p.name]
-        if root_s4:
-            import tempfile, shutil
-            with tempfile.TemporaryDirectory() as td:
-                for p in root_s4:
-                    shutil.copy2(p, Path(td) / p.name)
-                rf4, dg4 = collect_flags(Path(td))
-                risk_flags.update(rf4)
-                diagnostics.update(dg4)
+    for extra_dir, pattern in ((args.stage4_dir, "stage4*_summary.json"), (args.stage5_dir, "stage5*_summary.json")):
+        if extra_dir.exists():
+            root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name]
+            if root_files:
+                import tempfile, shutil
+                with tempfile.TemporaryDirectory() as td:
+                    for p in root_files:
+                        shutil.copy2(p, Path(td) / p.name)
+                    rf_x, dg_x = collect_flags(Path(td))
+                    risk_flags.update(rf_x)
+                    diagnostics.update(dg_x)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v10.4) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v11.0) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

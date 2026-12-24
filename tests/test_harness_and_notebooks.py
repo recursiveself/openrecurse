@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) >= 16
+    assert len(nb_files) >= 18
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
@@ -212,4 +212,52 @@ def test_stage4_canary_gate1_and_v10_4_subsuite_9c():
     fn_names = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     for req in ("run_benchmark_tme_cns_9a", "run_benchmark_glioma_9b", "run_benchmark_asymmetry_9c"):
         assert req in fn_names
+
+
+def test_v11_prereg_benchmarks_and_stage5_integrity():
+    import json
+    from stage4.common_v10_4 import CANARY_STRING
+
+    # 1. prereg_v11.yaml valid & compatible with Risk Register evaluator
+    prereg11 = yaml.safe_load((ROOT / "prereg_v11.yaml").read_text(encoding="utf-8"))
+    assert str(prereg11.get("framework_version")) == "v11.0"
+    assert evaluate_risk_register({}, prereg11) == []
+
+    # 2. v11.0 benchmark suite defines Families #10A and #10B cleanly
+    b11 = ROOT / "benchmarks" / "rsi_v11_0_benchmarks.py"
+    assert b11.exists()
+    tree11 = ast.parse(b11.read_text(encoding="utf-8"), filename=str(b11))
+    fn11 = {n.name for n in ast.walk(tree11) if isinstance(n, ast.FunctionDef)}
+    for req in (
+        "run_benchmark_tme_cns_9a",
+        "run_benchmark_glioma_9b",
+        "run_benchmark_asymmetry_9c",
+        "run_benchmark_escrow_collusion_arme_10a",
+        "run_benchmark_regime3_g5_10b",
+    ):
+        assert req in fn11
+
+    # 3. Stage-5 canonical scripts parse cleanly and expose main()
+    for s5_name in (
+        "stage5a_v2_dpo_selectivity_gate6.py",
+        "stage5a_v3_hybrid_dpo_selectivity.py",
+        "stage5b_debt_a2_gate5_gate4.py",
+    ):
+        p = ROOT / "stage5" / s5_name
+        assert p.exists()
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 4. Stage-5 JSON outputs are valid JSON, canary-free, and pass internal canary_check_passed
+    s5_jsons = sorted((ROOT / "stage5" / "results").glob("stage5*_summary.json"))
+    assert len(s5_jsons) >= 3
+    for jf in s5_jsons:
+        raw = jf.read_text(encoding="utf-8")
+        assert CANARY_STRING not in raw
+        payload = json.loads(raw)
+        assert payload.get("canary_check_passed") is True
+
+    # 5. Upgraded v11.0 manuscripts exist
+    assert (ROOT / "papers" / "Paper_A_v11.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.0_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
 
