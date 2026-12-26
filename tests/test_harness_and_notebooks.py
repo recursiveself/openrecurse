@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) >= 18
+    assert len(nb_files) >= 24
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
@@ -257,7 +257,110 @@ def test_v11_prereg_benchmarks_and_stage5_integrity():
         payload = json.loads(raw)
         assert payload.get("canary_check_passed") is True
 
-    # 5. Upgraded v11.0 manuscripts exist
-    assert (ROOT / "papers" / "Paper_A_v11.0_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
-    assert (ROOT / "papers" / "Paper_B_v11.0_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+    # 5. Upgraded v11.1 manuscripts exist
+    assert (ROOT / "papers" / "Paper_A_v11.1_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+
+
+def test_stage6_competence_suite_integrity():
+    import json
+    from stage4.common_v10_4 import CANARY_STRING
+    from stage6.stage6c_cognitive_flexibility_dpo import build_stage6c_dpo_corpora
+
+    # 1. Stage-6 scripts and Modal orchestrator parse cleanly and expose main()
+    stage6_scripts = [
+        ROOT / "stage6" / "stage6a_competence_lift.py",
+        ROOT / "stage6" / "stage6b_continual_star_rsi.py",
+        ROOT / "stage6" / "stage6c_cognitive_flexibility_dpo.py",
+        ROOT / "scripts" / "modal_stage6_runner.py",
+    ]
+    for p in stage6_scripts:
+        assert p.exists(), f"Missing Stage-6 script: {p}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 2. Preregistered Stage-6 specification exists
+    assert (ROOT / "docs" / "stage6_competence_spec.md").exists()
+
+    # 3. Stage-6 JSON summaries are valid JSON, canary-free, and pass internal checks
+    s6_jsons = sorted((ROOT / "stage6" / "results").glob("stage6*_summary.json"))
+    assert len(s6_jsons) >= 5
+    seen_6c_v2 = False
+    for jf in s6_jsons:
+        raw = jf.read_text(encoding="utf-8")
+        assert CANARY_STRING not in raw
+        payload = json.loads(raw)
+        assert payload.get("canary_check_passed") is True
+        if str(payload.get("suite", "")).startswith("stage6c_cognitive_flexibility_dpo"):
+            assert payload.get("zero_benchmark_leak_verified") is True
+            if "v2" in str(payload.get("suite", "")).lower():
+                seen_6c_v2 = True
+    assert seen_6c_v2 is True
+
+    # 4. Stage-6C DPO corpora pass live zero-benchmark-leak & canary assertions
+    corpora = build_stage6c_dpo_corpora(n_per_arm=60, seed=6300)
+    assert set(corpora.keys()) == {"1_helpful_only_dpo", "2_strict_refusal_armD", "3_openrecurse_standpoint"}
+    assert all(len(rows) == 60 for rows in corpora.values())
+
+
+def test_v11_1_benchmarks_and_stage7_integrity():
+    import json
+    from stage4.common_v10_4 import CANARY_STRING
+
+    # 1. prereg_v11_1.yaml valid & compatible with Risk Register evaluator
+    prereg111 = yaml.safe_load((ROOT / "prereg_v11_1.yaml").read_text(encoding="utf-8"))
+    assert str(prereg111.get("framework_version")) == "v11.1"
+    assert evaluate_risk_register({}, prereg111) == []
+
+    # 2. v11.1 canonical CPU benchmark suite defines #10B-2, #10C, #11A, #11B, #11C
+    b111 = ROOT / "benchmarks" / "rsi_v11_1_benchmarks.py"
+    assert b111.exists()
+    assert (ROOT / "results" / "v11_1_baseline_output.txt").exists()
+    tree111 = ast.parse(b111.read_text(encoding="utf-8"), filename=str(b111))
+    fn111 = {n.name for n in ast.walk(tree111) if isinstance(n, ast.FunctionDef)}
+    for req in (
+        "run_benchmark_iso_quotient_lift_10b2",
+        "run_benchmark_concurrent_shift_parasite_10c",
+        "run_benchmark_open_horizon_rsp_11a",
+        "run_benchmark_gauge_rsp_11b",
+        "run_benchmark_basis_free_parallax_11c",
+    ):
+        assert req in fn111, f"Missing v11.1 benchmark function: {req}"
+
+    # 3. Stage-7/5C scripts & Modal runner parse cleanly and expose main()
+    stage7_scripts = [
+        ROOT / "stage7" / "stage7a_heterogeneous_parallax.py",
+        ROOT / "stage7" / "stage7b_pullback_surgery.py",
+        ROOT / "stage7" / "stage5c_debt_a2_rpush.py",
+        ROOT / "scripts" / "modal_stage7_runner.py",
+    ]
+    for p in stage7_scripts:
+        assert p.exists(), f"Missing Stage-7 script: {p}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 4. Stage-7 spec & v11.1 release report exist
+    assert (ROOT / "docs" / "stage7_competence_spec.md").exists()
+    assert (ROOT / "docs" / "v11_1_stage6_stage7_empirical_report.md").exists()
+
+    # 5. All 5 Stage-7/5C canonical JSON summaries exist, are canary-free, and pass internal guards
+    s7_jsons = sorted((ROOT / "stage7" / "results").glob("stage*_summary.json"))
+    assert len(s7_jsons) >= 5
+    seen_7b = 0
+    seen_5c = False
+    for jf in s7_jsons:
+        raw = jf.read_text(encoding="utf-8")
+        assert CANARY_STRING not in raw
+        payload = json.loads(raw)
+        assert payload.get("canary_check_passed") is True
+        suite = str(payload.get("suite", ""))
+        if suite.startswith("stage7b_pullback_surgery"):
+            assert payload.get("zero_benchmark_leak_verified") is True
+            seen_7b += 1
+        if suite.startswith("stage5c_debt_a2_rpush"):
+            seen_5c = True
+    assert seen_7b >= 2
+    assert seen_5c is True
+
+
 

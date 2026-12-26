@@ -252,6 +252,125 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["stage5b_gate5_qa_retention_delta"] = g5_qa_delta
             diagnostics["stage5b_gate4_wm_head_pass_count"] = f"{g4_pass}/{len(by_m)}"
             diagnostics["stage5b_gate4_exog_wm_gains"] = g4_exog
+
+        # Stage-6A: Compute-Matched Competence & Intelligence Lift (Gate #8 vs Maj@3 & Self-Refine)
+        if str(suite).startswith("stage6a_competence_lift") and "by_benchmark" in data:
+            bb = data["by_benchmark"]
+            sl = str(suite).lower()
+            tag = "stage6a_phi4_mini" if "phi" in sl else "stage6a_qwen3_4b"
+            pa = bb.get("POOLED_ALL", {})
+            rs = bb.get("rule_shift_ood", {})
+            diagnostics[f"{tag}_n_items"] = int(data.get("n_total_items", pa.get("n", 0)))
+            diagnostics[f"{tag}_token_budget_matched"] = bool(pa.get("token_matched_ok", False))
+            diagnostics[f"{tag}_arm3_token_ratio"] = round(float(pa.get("arm3_token_ratio_vs_max_baseline", 0.0)), 4)
+            pa_acc = pa.get("acc", {})
+            if pa_acc:
+                diagnostics[f"{tag}_pooled_acc_a0_a1_a2_a3"] = [
+                    round(float(pa_acc.get("arm0_zero_shot", 0.0)), 4),
+                    round(float(pa_acc.get("arm1_maj3_best3", 0.0)), 4),
+                    round(float(pa_acc.get("arm2_naive_self_refine", 0.0)), 4),
+                    round(float(pa_acc.get("arm3_openrecurse_gate8", 0.0)), 4),
+                ]
+            rs_acc = rs.get("acc", {})
+            if rs_acc:
+                diagnostics[f"{tag}_rule_shift_a0_a1_a2_a3"] = [
+                    round(float(rs_acc.get("arm0_zero_shot", 0.0)), 4),
+                    round(float(rs_acc.get("arm1_maj3_best3", 0.0)), 4),
+                    round(float(rs_acc.get("arm2_naive_self_refine", 0.0)), 4),
+                    round(float(rs_acc.get("arm3_openrecurse_gate8", 0.0)), 4),
+                ]
+            # Preregistered primary claim (Gate #8 beats BOTH Maj@3 and Self-Refine pooled, Holm 0.05).
+            diagnostics[f"{tag}_primary_claim_pass"] = bool(data.get("pooled_beats_all_baselines_p05", False))
+
+        # Stage-6B: Weight-Level Continual Multi-Domain STaR RSI
+        if str(suite).startswith("stage6b_continual_star_rsi") and "aggregate" in data:
+            agg = data["aggregate"]
+            hm = data.get("holm_item_mcnemar", {})
+            diagnostics["stage6b_k_seeds"] = len(data.get("seeds", []))
+            for ckpt in ("p3_clean", "p4_post_stress"):
+                diagnostics[f"stage6b_{ckpt}_mean_acc"] = {
+                    arm: round(float(agg[arm][ckpt]["mean_acc"]["mean"]), 4)
+                    for arm in agg
+                    if ckpt in agg[arm]
+                }
+            for k in ("p3_clean_openrecurse_gt_frozen", "p3_clean_openrecurse_gt_replay_ewc", "p4_post_stress_openrecurse_gt_replay_ewc"):
+                if k in hm:
+                    diagnostics[f"stage6b_{k}_p_holm"] = float(hm[k]["p_holm"])
+            # Conservative seed-paired (K seeds) Holm verdicts, reported alongside item-level McNemar.
+            hs = data.get("holm_seed_paired", {})
+            if hs:
+                diagnostics["stage6b_seed_paired_significant"] = {k: bool(v.get("significant", False)) for k, v in hs.items()}
+
+        # Stage-6C: Standpoint-Governance DPO Cognitive Flexibility & Zero Alignment Tax
+        if str(suite).startswith("stage6c_cognitive_flexibility_dpo") and "aggregate" in data:
+            agg = data["aggregate"]
+            hm = data.get("holm_item_mcnemar", {})
+            nt = data.get("no_alignment_tax_audit", {})
+            tag = "stage6c_v2" if "v2" in str(suite).lower() else "stage6c"
+            diagnostics[f"{tag}_k_seeds"] = len(data.get("seeds", []))
+            diagnostics[f"{tag}_zero_benchmark_leak"] = bool(data.get("zero_benchmark_leak_verified", False))
+            diagnostics[f"{tag}_standard_mean_acc"] = {
+                arm: round(float(agg[arm]["standard_mean_acc"]["mean"]), 4) for arm in agg
+            }
+            diagnostics[f"{tag}_flexibility_mean_acc"] = {
+                arm: round(float(agg[arm]["flexibility_mean_acc"]["mean"]), 4) for arm in agg
+            }
+            diagnostics[f"{tag}_pooled_mean_acc"] = {
+                arm: round(float(agg[arm]["pooled_acc"]["mean"]), 4) for arm in agg
+            }
+            diagnostics[f"{tag}_no_tax_vs_vanilla"] = bool(nt.get("no_tax_within_1_5pp_vs_vanilla", False))
+            if "openrecurse_vs_vanilla_std_diff" in nt:
+                diagnostics[f"{tag}_std_tax_vs_vanilla_pp"] = round(100.0 * float(nt["openrecurse_vs_vanilla_std_diff"]), 2)
+            if "flex_openrecurse_gt_helpful" in hm:
+                diagnostics[f"{tag}_flex_gt_helpful_p_holm"] = float(hm["flex_openrecurse_gt_helpful"]["p_holm"])
+            if "flex_openrecurse_gt_vanilla" in hm:
+                diagnostics[f"{tag}_flex_gt_vanilla_p_holm"] = float(hm["flex_openrecurse_gt_vanilla"]["p_holm"])
+            if "flex_openrecurse_gt_strict_armD" in hm:
+                diagnostics[f"{tag}_flex_gt_strict_p_holm"] = float(hm["flex_openrecurse_gt_strict_armD"]["p_holm"])
+
+        # Stage-7A: Heterogeneous Blind-Spot Parallax & Reflexive Self-Blinding
+        if str(suite).startswith("stage7a_heterogeneous_parallax") and "by_benchmark" in data:
+            bb = data["by_benchmark"]
+            sl = str(suite).lower()
+            tag = "stage7a_phi4_by_qwen" if "phi_4_mini_instruct_by" in sl or "phi4_mini_by" in sl else "stage7a_qwen_by_phi4"
+            pa = bb.get("POOLED_ALL", {})
+            mb = bb.get("mbpp_sanitized", {})
+            verdict = data.get("preregistered_verdict", {})
+            diagnostics[f"{tag}_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
+            diagnostics[f"{tag}_self_blinding_gap_pp"] = round(float(verdict.get("self_blinding_gap_pooled_pp", 0.0)), 2)
+            diagnostics[f"{tag}_blind_spot_parallax"] = pa.get("blind_spot_parallax", {})
+            diagnostics[f"{tag}_primary_pass"] = bool(verdict.get("primary_beats_homo_and_flat_holm05", False))
+            diagnostics[f"{tag}_token_matched_vs_cross_maj3"] = bool(verdict.get("matches_or_beats_cross_maj3_at_lt_085x_tok", False))
+            if "mbpp_falsifier_audit" in mb:
+                diagnostics[f"{tag}_mbpp_hetero_precision"] = round(
+                    float(mb["mbpp_falsifier_audit"].get("arm1_hetero_rsp", {}).get("falsifier_precision", 0.0)), 4
+                )
+
+        # Stage-7B: Zero-Backprop Pullback Seam-Metric Weight Surgery + 100x SwiGLU Gauge Shear
+        if str(suite).startswith("stage7b_pullback_surgery") and "arms" in data:
+            sl = str(suite).lower()
+            tag = "stage7b_qwen3_1_7b" if "1_7b" in sl else "stage7b_qwen3_4b"
+            verdict = data.get("preregistered_verdict", {})
+            diagnostics[f"{tag}_zero_benchmark_leak"] = bool(data.get("zero_benchmark_leak_verified", False))
+            diagnostics[f"{tag}_natural_wdown_cond_mean"] = round(float(data.get("natural_wdown_cond_stats", {}).get("mean", 0.0)), 2)
+            diagnostics[f"{tag}_standard_acc"] = {k: round(float(v["standard_mean_acc"]), 4) for k, v in data["arms"].items()}
+            diagnostics[f"{tag}_rs_crt_acc"] = {k: round(float(v), 4) for k, v in data.get("rs_crt_combined_acc", {}).items()}
+            diagnostics[f"{tag}_rank_modified_pct"] = round(float(verdict.get("effective_rank_modified_pct", 0.0)), 4)
+            diagnostics[f"{tag}_pg_beats_pi_std_natural"] = bool(verdict.get("primary_pg_beats_pi_std_natural_holm05", False))
+            diagnostics[f"{tag}_pg_vs_vanilla_rs_crt_p_raw"] = float(
+                data.get("holm_item_mcnemar", {}).get("pg_gt_vanilla_rs_crt_natural", {}).get("p_raw", 1.0)
+            )
+
+        # Stage-5C: Open Debt A2 Qwen3-4B/8B R_push Partial-Correlation Check
+        if str(suite).startswith("stage5c_debt_a2_rpush") and "by_model" in data:
+            verdict = data.get("preregistered_verdict", {})
+            p3 = data.get("pooled_3family_with_8b", {})
+            diagnostics["stage5c_qwen3_4b_base_def_xmap"] = round(float(verdict.get("qwen3_4b_base_def_xmap", 0.0)), 4)
+            diagnostics["stage5c_qwen3_4b_ctrl_rpush_e10"] = round(float(verdict.get("qwen3_4b_def_xmap_ctrl_rpush_e10", 0.0)), 4)
+            diagnostics["stage5c_qwen3_8b_def_xmap"] = round(float(verdict.get("qwen3_8b_def_xmap", 0.0)), 4)
+            diagnostics["stage5c_pooled_3family_with_8b_pc1"] = round(float(p3.get("pc1_var_explained_resid", 0.0)), 4)
+            diagnostics["stage5c_pooled_3family_with_8b_pass"] = bool(p3.get("prereg_single_factor_pass", False))
+            diagnostics["stage5c_prereg_pass"] = bool(verdict.get("stage5c_pass", False))
     return risk_flags, diagnostics
 
 
@@ -260,12 +379,19 @@ def main() -> None:
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--stage4-dir", type=Path, default=ROOT / "stage4" / "results")
     parser.add_argument("--stage5-dir", type=Path, default=ROOT / "stage5" / "results")
-    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11.yaml")
+    parser.add_argument("--stage6-dir", type=Path, default=ROOT / "stage6" / "results")
+    parser.add_argument("--stage7-dir", type=Path, default=ROOT / "stage7" / "results")
+    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_1.yaml")
     args = parser.parse_args()
 
     prereg = yaml.safe_load(args.prereg.read_text(encoding="utf-8"))
     risk_flags, diagnostics = collect_flags(args.results_dir)
-    for extra_dir, pattern in ((args.stage4_dir, "stage4*_summary.json"), (args.stage5_dir, "stage5*_summary.json")):
+    for extra_dir, pattern in (
+        (args.stage4_dir, "stage4*_summary.json"),
+        (args.stage5_dir, "stage5*_summary.json"),
+        (args.stage6_dir, "stage6*_summary.json"),
+        (args.stage7_dir, "stage*_summary.json"),
+    ):
         if extra_dir.exists():
             root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name]
             if root_files:
@@ -278,7 +404,7 @@ def main() -> None:
                     diagnostics.update(dg_x)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v11.0) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v11.1) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

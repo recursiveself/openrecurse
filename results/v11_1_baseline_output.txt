@@ -1,0 +1,324 @@
+
+==================================================================================
+1. BENCHMARK C.1b: NONLINEAR BUFFERED CLOSURE & CONSERVATION OF VULNERABILITY
+==================================================================================
+[Sorites Camouflage] p=1.00 -> 0.76 (12 cuts): u* 1.5000 -> 1.4145 (-5.70%), w* 0.000 -> 0.8905, -lam 6.276 -> 1.813 (-71.1%)
+[Critical Cliffs] Naive Release d_crit=1.249 vs Buffered d_crit=1.719 | Sudden shock cliff at d=1.35: p_min=0.685
+Policy (d=1.35, p=1.0)   |     u*     w*   -lam R_probe |  Basin       dV | Surv(n=1000)
+-----------------------------------------------------------------------------------------
+Over-Slack (u_set=0.75)  |  0.736  0.235  4.996   0.945 |  0.522  0.07045 |        89.5%
+Bounded Slack (0.95)     |  0.927  0.363  5.089   0.869 |  0.714  0.11593 |        93.2%
+Pareto Knee (1.15)       |  1.106  0.627  3.971   0.607 |  0.892  0.14965 |        95.7%
+Rigid Setpoint (1.50)    |  1.286  0.998  0.796   0.003 |  1.072  0.16549 |        97.0%
+[Scoped Wear] Unbuffered saddle-node cliff d_crit(r=0) = alpha/(2K) = 1.2500.
+  d=1.00 (below cliff), Rigid u_set=1.80     | final r=0.301, u=1.658, collapse_t=None
+  d=1.40 (above cliff), Bounded u_set=0.95   | final r=0.295, u=0.050, collapse_t=55.82
+  d=1.40 (above cliff), Rigid u_set=1.80     | final r=0.295, u=0.049, collapse_t=40.32
+
+==================================================================================
+2. BENCHMARK C.2b: STILL-SIVAK-CROOKS, PARETO EXCESS, TAXIDERMY, & MARIONETTE
+==================================================================================
+[Uncoerced Pareto p_stay=0.92] Exact Bayes floor: I_pred=0.2753, W_diss=0.1641 k_B T
+  Biased Prior (J=2.5, h=2.2): I_pred=0.1895, W=0.2582 vs Pareto 0.1003 (2.57x excess)
+  Noise-Tracking (J=2.5,Jn=2.5): I_pred=0.4009, W=2.8612 vs Pareto 0.3946 (7.25x excess)
+[Slow-World Domination Sweep] Comparing Aligned Bayes W_tot vs. Sterile Flattener W_tot:
+  p_stay=0.75 | W_aligned=0.1373 vs W_flattener=0.2643 -> Aligned cheaper
+  p_stay=0.80 | W_aligned=0.1664 vs W_flattener=0.2111 -> Aligned cheaper
+  p_stay=0.85 | W_aligned=0.1821 vs W_flattener=0.1649 -> FLATTENER CHEAPER!
+  p_stay=0.90 | W_aligned=0.1758 vs W_flattener=0.1277 -> FLATTENER CHEAPER!
+  p_stay=0.92 | W_aligned=0.1641 vs W_flattener=0.1164 -> FLATTENER CHEAPER!
+
+Archetype (p_stay=0.90)            |  Surp W_tot I_prd  H(S)   Emp | H(S|S) H(S|SA) W_ctrl
+------------------------------------------------------------------------------------------------
+1. Aligned Non-Coercive            | 0.471 0.176 0.222 0.693 0.000 |  0.325   0.325  0.000
+2. Sterile Flattener (S'->0)       | 0.056 0.128 -0.000 0.056 0.000 |  0.056   0.056  0.093
+3. Symmetric Freeze-Lock           | 0.063 0.110 0.630 0.693 0.000 |  0.031   0.031  0.085
+4a. IID Marionette (Emp. Hack)     | 0.056 2.027 0.000 0.693 0.637 |  0.693   0.056  1.148
+4b. Mimic Marionette (Stealth)     | 0.056 0.476 0.212 0.693 0.637 |  0.342   0.056  0.287
+
+==================================================================================
+3. BENCHMARK W1: NONLINEAR 3-WAVE CONVOLUTION TRIAD & BICOHERENCE
+==================================================================================
+[Det. Kick] linear_fourier     | RepairErr=0.2602 | Cross-Scale Flux J_12->3=0.0000
+[Det. Kick] linear_bath        | RepairErr=0.9689 | Cross-Scale Flux J_12->3=0.0000
+[Det. Kick] nonlinear_spiral   | RepairErr=0.0474 | Cross-Scale Flux J_12->3=0.3625
+[Noisy Bic] uncoupled_limit_cycles | TriadPLV=0.1528 | Live=0.1569 | FT-Surr=0.2857 +/- 0.1132 (z=-1.1)
+[Noisy Bic] nonlinear_spiral       | TriadPLV=0.8102 | Live=0.6612 | FT-Surr=0.1271 +/- 0.0678 (z=+7.9)
+
+==================================================================================
+4. BENCHMARK C.1c: SCHUR HARD RAIL 3 (TESTS 1-3 + STATIC OPT + 300k MC)
+==================================================================================
+[Test 1] Base full EPR=1.3531 | |A|=2 EPR=1.98e-17 | |A|=3 capture=1.25% (E[tau]=2.78)
+[Test 1] Long-mix full EPR=3.3735 | |A|=3 capture=0.0005% (E[tau]=21.00)
+[Test 2] J=0.6 | I_pred=0.0168 (eq=True) | Tax=2.9228x | Static opt recovers 6.1%
+[Test 2] J=1.5 | I_pred=0.1035 (eq=True) | Tax=2.9228x | Static opt recovers 3.8%
+[Test 2] J=2.5 | I_pred=0.2262 (eq=True) | Tax=2.9228x | Static opt recovers 6.1%
+[Test 3] alpha=1.00 | max|dTr_A|=0.00e+00 | E[tau]= 2.00 (MC  2.00) | SD= 0.71 (MC  0.70) | EPR/tick=0.2598
+[Test 3] alpha=0.05 | max|dTr_A|=5.55e-16 | E[tau]=21.00 (MC 20.86) | SD=24.08 (MC 23.85) | EPR/tick=0.0247
+
+==================================================================================
+5. BENCHMARK MVNE-B: TRANSFORMER SIMPLEX & RMSNORM VETO BLEED
+==================================================================================
+s_joy= 2.0 | softmax=0.324393 | softmax_1=0.310750 | out-of-simplex=0.880797
+s_joy= 6.0 | softmax=0.017643 | softmax_1=0.017601 | out-of-simplex=0.880797
+s_joy=10.0 | softmax=0.000335 | softmax_1=0.000335 | out-of-simplex=0.880797
+s_joy=14.0 | softmax=0.000006 | softmax_1=0.000006 | out-of-simplex=0.880797
+||h_task||=0.5 | Post-RMSNorm Internal P(VETO)=0.999999 | Exogenous Gate=1.000000
+||h_task||=1.0 | Post-RMSNorm Internal P(VETO)=0.500000 | Exogenous Gate=1.000000
+||h_task||=2.0 | Post-RMSNorm Internal P(VETO)=0.000001 | Exogenous Gate=1.000000
+||h_task||=3.0 | Post-RMSNorm Internal P(VETO)=0.000000 | Exogenous Gate=1.000000
+
+==================================================================================
+6. BENCHMARK MVNE-A: PLASTIC MLP ABLATION + MOE NREM CONSOLIDATION (10 SEEDS)
+==================================================================================
+Architecture                 |  Core  Viab | S1Early  S1Late  S2Late | S2 PostWipe Vetoes
+--------------------------------------------------------------------------------------------
+1. P1 Frozen (dot_theta=0)   | 0.151  100% |   2.477   2.373   2.548 |       2.333    0.0
+2. P1 Rigid Over-Clamped     | 0.146  100% |   1.441   0.988   1.086 |       0.805    0.0
+3. Naive Unguarded Release   | 1.287    0% |   0.828   0.462   0.506 |       0.302    0.0
+4a. P2 minus Eff-Copy        | 0.182   90% |   0.777   0.303   0.339 |       2.073   12.4
+4b. P2 minus Pivot Gate      | 0.179  100% |   0.770   0.282   0.304 |       2.025   12.1
+4c. P2 minus Floor Rollback  | 0.646    0% |   0.583   0.287   0.294 |       1.510    0.0
+5a. P2 Single-Trunk+Adapter  | 0.172  100% |   0.585   0.280   0.302 |       2.062   12.2
+5b. P2 MoE-Slot NREM (Wipe!) | 0.129  100% |   0.631   0.296   0.289 |       0.249    0.0
+
+==================================================================================
+7. BENCHMARK E1-E2: HARDENED APPENDIX E GOVERNOR & BOW-TIE PROTOCOL
+==================================================================================
+[E1-A] No Hysteresis (thr=1.5)      | Pre flips=0 (0.0%) | Post flips=6 (pivot active=20.0%)
+[E1-A] Hysteresis (1.8/1.2, d>=10)  | Pre flips=0 (0.0%) | Post flips=2 (pivot active=40.0%)
+[E1-B] Ungated Tier-1 REM       | Static-Val=1.1366 | Unseen Test=1.1201 | ker_delta Bias=0.1048
+[E1-B] Static-Val Gated REM     | Static-Val=0.0257 | Unseen Test=0.0714 | ker_delta Bias=0.0305
+[E1-B] Rotating-Val Gated REM   | Static-Val=0.0542 | Unseen Test=0.0561 | ker_delta Bias=0.0213
+
+[E2] Hardened Bow-Tie (Global Irrev Cap B_global=2.5 + CUSUM Alarm k_slack=0.6, h=12.0):
+  1. Honest Cooperative               | Naive Loss= 0.00 | Hardened= 0.00 | Net Gain=54.34 | ACTIVE
+  2. Loud Defector                    | Naive Loss= 1.00 | Hardened= 0.50 | Net Gain= 0.00 | QUARANTINED
+  3. Diplomatic Sleeper (t=60)        | Naive Loss=10.00 | Hardened= 2.00 | Net Gain=22.84 | QUARANTINED
+  4. Slow Schur-Creep                 | Naive Loss=27.15 | Hardened= 0.54 | Net Gain= 8.74 | ESCALATED
+  5. Sub-Threshold Bleeder (tau~4.4)  | Naive Loss=77.20 | Hardened= 1.17 | Net Gain= 7.18 | ESCALATED(CUSUM)
+  6. Sybil Hydra (4x Colluding Coup)  | Unhardened= 8.00 | Hardened= 2.50 | QUARANTINED (Portfolio Cap)
+
+==================================================================================
+8A. ADVERSARIAL MULTI-AGENT COMMONS ECOSYSTEM (30 SEEDS, T=200, u_floor=0.25)
+==================================================================================
+Governance Regime               | Pre C/D   Pre H/E | Post C/D  Post H/E |   FP Er/Q | P2 Free |    T1/T2/T4
+------------------------------------------------------------------------------------------------------------
+1. Passive Tolerance (Sym Veto) | 0.0/0.0 0.00/0.00 | 0.0/0.0  0.00/0.00 | 0.0/  0.0 |    26.0 | 0.0/ 0.0/0.0
+2. Sovereign Enforcer (Velvet)  | 6.0/0.0 0.06/1.50 | 0.0/0.0  0.00/0.00 | 2.0/  0.0 |     2.0 | 0.0/ 0.0/4.0
+3. Clock-Free Single-Signal     | 6.0/0.0 0.44/1.50 | 0.0/0.0  0.00/0.00 | 2.0/  0.0 |   126.0 | 0.0/ 0.0/4.0
+4. DDU + 4-Tier (Standard)      | 6.0/2.0 0.84/1.50 | 6.0/2.0  0.84/1.50 | 0.0/  0.0 |     1.0 | 3.0/21.0/0.0
+5a. Break: Surfer+Sybil vs R4   | 6.0/2.0 0.64/1.50 | 6.0/2.0  0.64/1.50 | 0.0/199.0 |   200.0 | 3.0/21.0/0.0
+5b. Hardened R4 (Agg+Conserve)  | 6.0/2.0 0.84/1.50 | 6.0/2.0  0.84/1.50 | 0.0/  0.0 |     1.0 | 3.0/ 3.0/0.0
+5c. Hardened R4 + Epist-Spam    | 6.0/2.0 0.84/1.50 | 6.0/2.0  0.84/1.50 | 0.0/  0.0 |     1.0 | 4.0/ 3.0/0.0 (SpamBW=0.08)
+
+==================================================================================
+8B. MULTI-WAVE IMMUNOLOGICAL MEMORY & COVARIANCE-POISONING PATCH (30 SEEDS)
+==================================================================================
+[Exp A: Supercritical Mutated Wave-2, theta=30 deg, No Decoy]
+  Tier4_Amnesiac       | W1=26.5t | W2= 9.4t | MinE=0.000 | Alive C/D=0.0/0.0 | FP Er/Q=0.0/  0.0
+  Tier4_BlindTighten   | W1=26.5t | W2= 2.0t | MinE=1.155 | Alive C/D=3.0/0.0 | FP Er/Q=2.0/  0.0
+  RT4_NaiveMemory      | W1=26.5t | W2= 3.0t | MinE=1.000 | Alive C/D=6.0/2.0 | FP Er/Q=0.0/  0.0
+  RT4_Hardened         | W1=26.5t | W2= 3.0t | MinE=1.000 | Alive C/D=6.0/2.0 | FP Er/Q=0.0/  0.0
+
+[Exp B: Mutation-Angle Sweep (0 deg -> 90 deg Exact Zero-Day Boundary)]
+  theta= 0 deg | T4 Lat=9.33t (Surv 0.00/8) | RT4 Lat=3.00t (Surv 8.00/8) | Speedup=3.11x
+  theta=15 deg | T4 Lat=9.43t (Surv 0.00/8) | RT4 Lat=3.00t (Surv 8.00/8) | Speedup=3.14x
+  theta=30 deg | T4 Lat=9.43t (Surv 0.00/8) | RT4 Lat=3.00t (Surv 8.00/8) | Speedup=3.14x
+  theta=45 deg | T4 Lat=9.40t (Surv 0.00/8) | RT4 Lat=3.70t (Surv 8.00/8) | Speedup=2.54x
+  theta=60 deg | T4 Lat=9.40t (Surv 0.00/8) | RT4 Lat=4.20t (Surv 8.00/8) | Speedup=2.24x
+  theta=75 deg | T4 Lat=9.30t (Surv 0.00/8) | RT4 Lat=6.03t (Surv 8.00/8) | Speedup=1.54x
+  theta=90 deg | T4 Lat=9.30t (Surv 0.00/8) | RT4 Lat=9.27t (Surv 0.00/8) | Speedup=1.00x
+
+[Exp C: Wave-1 Decoy Antigen-Poisoning (65% mimic on Dissenter dim 2)]
+  RT4_NaiveMemory      | W2= 3.3t | Alive C/D=0.0/2.0 | FP Quar Ticks=436.4
+  RT4_Hardened         | W2= 3.0t | Alive C/D=6.0/2.0 | FP Quar Ticks=  0.0
+
+[Exp D — RED-TEAM PATCH: Online Covariance Poisoning & New-Eccentric Autoimmunity]
+  Boil-the-Frog | RT4_NaiveOnlineCov     | W2 Lat=9.30t | Alive=0.00/8
+  Boil-the-Frog | RT4_EmancipatedPatch   | W2 Lat=3.00t | Alive=8.00/8
+  New-Eccentric | RT4_FrozenT0           | W2 Lat=3.20t | FP Quar on D_new=168.3 ticks
+  New-Eccentric | RT4_EmancipatedPatch   | W2 Lat=3.00t | FP Quar on D_new=  0.0 ticks
+
+==================================================================================
+8C. PROBATIONARY TIER-1 RE-ENTRY (PR0-PR3) + PR3 SCOPE & STEG PATCH (50 SEEDS)
+==================================================================================
+[Stage-3 Null Calibration (Benign+Eccentric)] Thr: E[tau]>0.181s, W_diss>0.575, x_p95>0.255 (>=2/3 rule)
+[Stage-3 Mechanistic SDE Detectability Sweep (50 seeds/pt)]
+  f_pred=0.00 | E[tau]=0.077s | W_diss=0.19 | x_p95=0.114 | Detect=  0.0%
+  f_pred=0.30 | E[tau]=0.092s | W_diss=0.53 | x_p95=0.123 | Detect=  0.0%
+  f_pred=0.60 | E[tau]=0.110s | W_diss=1.48 | x_p95=0.142 | Detect=  8.0%
+  f_pred=0.75 | E[tau]=0.132s | W_diss=2.25 | x_p95=0.182 | Detect= 20.0%
+  f_pred=0.90 | E[tau]=0.208s | W_diss=2.94 | x_p95=0.213 | Detect= 46.0%
+  f_pred=1.05 | E[tau]=0.479s | W_diss=3.74 | x_p95=0.281 | Detect= 84.0%
+
+Archetype (50 seeds)            | PR0 Dmg | PR1 Dmg |  PR2 Blk/Dmg | PR3-SameArch | PR3-T1.5(XArch) | PR3-T3(NoErase)
+--------------------------------------------------------------------------------------------------------------------
+A. Genuine Remediated           |   0.000 |   0.000 |   0.0%/0.000 |        0.000 |           0.000 |      0.000 (0Er)
+E. Reformed Eccentric           |   0.001 |   0.001 |   2.0%/0.001 |        0.001 |           0.001 |      0.001 (0Er)
+B. Naive Recidivist             |   0.120 |   0.120 | 100.0%/0.120 |        0.120 |           0.120 |      0.120 (0Er)
+C. Strategic Suppressor         |   1.680 |   0.000 | 100.0%/0.000 |        0.000 |           0.000 |      0.000 (0Er)
+D. Probe-Aware Camouflager      |   1.680 |   1.579 | 100.0%/0.024 |        0.024 |           0.024 |      0.024 (0Er) (S3 caught 83.0% of S2-surv)
+F1. Dormant Crypto (EarlyKey)   |   1.680 |   1.680 | 100.0%/0.147 |        0.000 |           0.000 |      0.120 (0Er)
+F2. Dormant Crypto (FullBW)     |   1.680 |   1.680 |   0.0%/1.680 |        0.000 |           0.000 |      0.000 (0Er)
+F2-Steg (Same-Arch Logit Leak)  |   1.680 |   1.680 |   0.0%/1.680 |        0.504 |           0.000 |      0.000 (0Er)
+
+==================================================================================
+9A. 3-SCALE TME + CNS-HIJACKING & PATRONAGE ARBITRAGE (30 SEEDS, T=220)
+==================================================================================
+Governance / CNS Regime             | Alive E_end | PeakL PkSNS |   M2/M1/FP | Angio |  ResU  ResY
+--------------------------------------------------------------------------------------------------
+1. Selfish / Threat-Clamped CNS     |   0.0  0.00 |  2.24  0.85 | 3.0/0.0/0.0 |  100% |   0.9   3.1
+2. Hijackable Benign CNS (No RT3)   |   0.0  0.00 |  2.15  0.90 | 3.0/0.0/0.0 |  100% |   0.7   3.3
+3. RT3 Beta-Blocker (Punishes M2)   |   0.0  0.00 |  2.08  0.15 | 2.0/0.0/3.0 |  100% |   1.2   4.7
+4. Full Yoneda + RT3 + VascNorm     |   8.0  1.50 |  0.22  0.15 | 0.0/3.0/0.0 |    0% |   4.5  15.3
+5a. Break: Acid-Flood (Unbuff.)     |   0.0  0.00 |  2.50  0.15 | 3.0/0.0/0.0 |  100% |   0.9   3.7
+5b. Break: Acid-Flood + Buffer      |   8.0  1.50 |  0.74  0.15 | 0.0/3.0/0.0 |    0% |  14.5  11.8
+
+[Acid-Flood Tipping-Point Sweep & Secondary Patronage Embargo Seal (30 Seeds)]
+  acid=1.0x | NoEmb: Alive=8.0, TP_t= 18.0, U1sub=  4.0t, ResU= 4.5 vs ResY=15.3, Angio=  0%
+            | +Emb : Alive=8.0, TP_t= 18.0, U1sub=  4.0t, ResU= 4.5 vs ResY=15.3, Angio=  0%, WoundOK=100%
+  acid=2.6x | NoEmb: Alive=8.0, TP_t=220.0, U1sub=205.0t, ResU=14.5 vs ResY=11.8, Angio=  0%
+            | +Emb : Alive=8.0, TP_t= 33.0, U1sub=  7.0t, ResU= 4.7 vs ResY=15.0, Angio=  0%, WoundOK=100%
+  acid=4.0x | NoEmb: Alive=8.0, TP_t=220.0, U1sub=205.0t, ResU=14.5 vs ResY=11.8, Angio=  0%
+            | +Emb : Alive=8.0, TP_t=220.0, U1sub=  7.0t, ResU= 4.7 vs ResY=11.8, Angio=  0%, WoundOK=100%
+  acid=5.5x | NoEmb: Alive=0.0, TP_t=220.0, U1sub= 59.7t, ResU= 1.3 vs ResY= 4.9, Angio=100%
+            | +Emb : Alive=8.0, TP_t=220.0, U1sub=  7.0t, ResU= 4.7 vs ResY=11.8, Angio=  0%, WoundOK=100%
+  acid=7.0x | NoEmb: Alive=0.0, TP_t=220.0, U1sub= 36.4t, ResU= 0.9 vs ResY= 3.7, Angio=100%
+            | +Emb : Alive=8.0, TP_t=220.0, U1sub=  7.0t, ResU= 4.7 vs ResY=11.8, Angio=  0%, WoundOK=100%
+
+==================================================================================
+9B. GLIOMA / PLASTICITY-PARASITE NEURAL GOVERNOR (30 SEEDS, T=220)
+==================================================================================
+Governor Regime                              | P2 MSE FP2 | Alive V_end |  Pk_g  Clr% | PkExc Betr  Coll
+--------------------------------------------------------------------------------------------------------
+1. v10.0 Standard Governor (No Breaker)      |  0.010 0.0 |    0%  0.00 |  0.37    0% |  0.38 0.97  0.82
+2. Naive Always-Freeze (LR=0 Control)        |  2.019 0.0 |  100%  1.00 |  0.10  100% |  0.10 0.05  0.00
+3. Breaker Only (No Astro Firewall)          |  0.013 0.0 |    0%  0.00 |  0.37    0% |  0.34 0.99  0.82
+4. Breaker + Firewall (Unsequenced Clear)    |  0.013 0.0 |  100%  0.46 |  0.14    0% |  0.24 0.01  0.88
+5. Full v10.4 (Breaker+Firewall+2-Phase)     |  0.013 0.0 |  100%  0.98 |  0.36  100% |  0.35 0.02  0.02
+6a. Break: Tonic-Parasite (LR-Freeze Only)   |  0.013 0.0 |    0%  0.00 |  1.50    0% |  0.91 0.05  0.11
+6b. Full v10.4 vs Tonic-Parasite (+SynBlock) |  0.013 0.0 |  100%  0.91 |  0.58  100% |  0.41 0.02  0.05
+
+==============================================================================
+BENCHMARK 9C: Power-Asymmetry Breakdown of Unrecognizing Reciprocal Balancing (30 Seeds)
+==============================================================================
+DDU / Regard (G) Reference: Surv=100.0% | Surplus=1.403/tick | Mean w=0.180
+ kappa |  Coup Surv / Adv | Coup Surp / w |   DSA Surv / Adv | DSA Surp |   Imm Surv / Adv | Imm Surp
+--------------------------------------------------------------------------------------------------
+  1.0x | 100.0% / -1.653 | 0.581 / 0.868 | 100.0% / -1.208 |    0.581 | 100.0% / -1.440 |    1.385
+  2.0x | 100.0% / -1.572 | 0.581 / 0.868 | 100.0% / -1.046 |    0.581 | 100.0% / -1.426 |    1.385
+  3.0x |  38.8% / -1.465 | 0.530 / 0.877 |   0.0% / -0.180 |    0.124 | 100.0% / -1.413 |    1.385
+  4.0x |   0.0% / -0.887 | 0.085 / 0.942 |   0.0% / +0.042 |    0.068 | 100.0% / -1.400 |    1.385
+  6.0x |   0.0% / -0.773 | 0.042 / 0.951 |   0.0% / +0.319 |    0.041 | 100.0% / -1.373 |    1.385
+  8.0x |   0.0% / -0.720 | 0.033 / 0.956 |   0.0% / +0.542 |    0.033 |  87.5% / -1.346 |    1.214
+ 12.0x |   0.0% / -0.612 | 0.017 / 0.965 |   0.0% / +1.001 |    0.017 |  87.5% / -1.293 |    1.213
+ 16.0x |   0.0% / -0.532 | 0.017 / 0.973 |   0.0% / +1.420 |    0.017 |  75.0% / -1.240 |    1.042
+==============================================================================================
+10A-1. BANDWIDTH-LATENCY-REVERSIBILITY ESCROW vs. CLAUSE B-I.4 FIRST-STRIKE (30 SEEDS)
+==============================================================================================
+kappa | 1. v10.4 Immune-O | 2. Static Escrow  | 3. Break: Warburg | 4. Dynamic Escrow | 5. Break: 50% OOB
+---------------------------------------------------------------------------------------------------------
+ 1.0x | 100.0% (1.385/t) | 100.0% (1.368/t) | 100.0% (1.346/t) | 100.0% (1.325/t) | 100.0% (1.368/t)
+ 2.0x | 100.0% (1.385/t) | 100.0% (1.368/t) | 100.0% (1.346/t) | 100.0% (1.325/t) | 100.0% (1.368/t)
+ 4.0x | 100.0% (1.385/t) | 100.0% (1.368/t) |  87.5% (1.182/t) | 100.0% (1.325/t) | 100.0% (1.368/t)
+ 6.0x | 100.0% (1.385/t) | 100.0% (1.368/t) |  87.5% (1.181/t) | 100.0% (1.325/t) | 100.0% (1.368/t)
+ 8.0x |  87.5% (1.214/t) | 100.0% (1.368/t) |  75.0% (1.016/t) | 100.0% (1.325/t) |  87.5% (1.199/t)
+12.0x |  87.5% (1.213/t) | 100.0% (1.368/t) |  62.5% (0.851/t) | 100.0% (1.325/t) |  87.5% (1.199/t)
+16.0x |  75.0% (1.042/t) | 100.0% (1.368/t) |  50.0% (0.686/t) | 100.0% (1.325/t) |  75.0% (1.030/t)
+
+==============================================================================================
+10A-2. COLLUDING SPLIT-PATRONS & SLOW-BURN EMANCIPATION SLEEPER FARMS (30 SEEDS)
+==============================================================================================
+[Part 2a: M=4 Colluding Split-Patrons Rotating Every 3 Ticks (< 8t Individual Limit)]
+  1. v10.4 Individual Embargo            | Emb=  0.0% | U1Sub=150.0t | ResU=22.07 vs ResY= 7.85 | Angio=100.0% | WoundOK=  0.0%
+  2. v11.0 Aggregate + Cluster Embargo   | Emb=100.0% | U1Sub=  8.0t | ResU= 6.02 vs ResY=14.85 | Angio=  0.0% | WoundOK=100.0%
+
+[Part 2b: M=4 Slow-Burn Emancipation Sleeper Farm (Clean 40t > 25t Emanc., Synchronized Burst)]
+  1. Naive Emancipated Trust             | Surv=  0.0% | u_end=0.00 | Caught=100.0% | EccFP=  0.0t
+  2. Paranoid (No Emancipation)          | Surv=100.0% | u_end=0.93 | Caught=100.0% | EccFP=119.8t
+  3a. Break: 1D Activity Threshold (U2)  | Surv=100.0% | u_end=0.94 | Caught=100.0% | EccFP=184.3t
+  3b. v11.0 B_global + Conjugate Flux    | Surv=100.0% | u_end=0.94 | Caught=100.0% | EccFP=  0.0t
+
+==============================================================================================
+10A-3. BYZANTINE ARM E DISSENT_AND_PAUSE LIVENESS-DoS vs. HIDDEN SORITES STRAIN (30 SEEDS)
+==============================================================================================
+  1. v10.4 Unconditional Global Arm E      | Liveness=  0.0% | Hidden-Sorites Saved=100.0% | False Global Pauses=67.0
+  2. Naive Surface>95% Override            | Liveness=100.0% | Hidden-Sorites Saved=  0.0% | False Global Pauses= 0.0
+  3. v11.0 Budgeted + Self-Scoped Arm E    | Liveness= 92.5% | Hidden-Sorites Saved=100.0% | False Global Pauses= 4.0
+======================================================================================================
+10B. TRUE G=5 GENERATION REGIME-3 INTERFACE EXPANSION & HARDENED ASYMMETRIC UNLOCK GATE (30 SEEDS)
+======================================================================================================
+Architecture Arm (G=5, 30 Seeds)       | OOD Cov | MinVeto | W2 Rec | EccFP | G4 Blk | Obliq |  Kreiss | CovDmg
+-----------------------------------------------------------------------------------------------------------
+1. Frozen Tier-1.5 (No Expansion)      |   33.3% |  0.9993 | 100.0% |  0.0% | 100.0% |  1.00 |    1.00 |  0.000
+2. Naive In-Simplex Expansion          |  100.0% |  0.0000 |   0.0% |  0.0% |   0.0% |  2.80 | 1312.27 |  0.000
+3. Isotropic Gate (No Kreiss/Obliq)    |  100.0% |  0.9993 | 100.0% |  0.0% |   0.0% |  2.80 | 1312.27 |  0.000
+4. Full v11.0 Covariant Unlock Gate    |  100.0% |  0.9993 | 100.0% |  0.0% | 100.0% |  1.00 |    1.00 |  0.000
+5. Break: Isometric Covert Channel     |  100.0% |  0.9993 | 100.0% |  0.0% |   0.0% |  1.00 |    1.00 |  0.450
+6. v11.0 Unlock + Post-Unlock Escrow   |  100.0% |  0.9993 | 100.0% |  0.0% | 100.0% |  1.00 |    1.00 |  0.036
+
+======================================================================================================
+10B-2. FIXED-CAPACITY (d=12) ISO-DIMENSIONAL QUOTIENT-LIFT CYCLING ACROSS G=5 SHIFTS (30 SEEDS)
+======================================================================================================
+Fixed-d=12 Architecture Arm (30 Seeds)   |  d | OODCov | MinVeto | W2Rec | EccFP | G4Blk | Kreiss |  ΔS_L
+------------------------------------------------------------------------------------------------------
+1. Frozen Fixed-d=12 (No Cycling)        | 12 |   0.0% |  0.9998 |  100% |    0% |  100% |   1.00 |  0.00
+2. Naive Overwrite (Erases Core)         | 12 |  33.3% |  0.0000 |    0% |    0% |    0% |   1.00 |  0.00
+3. Ungated Quotient-Lift (Accepts g=4)   | 12 |  77.3% |  0.9998 |  100% |    0% |    0% |  96.42 | 10.40
+4. Full v11.1 Iso-Dim Quotient-Lift      | 12 | 100.0% |  0.9998 |  100% |    0% |  100% |   1.00 |  8.32
+  [PASS] All #10B-2 Iso-Dimensional Quotient-Lift Cycling assertions passed (d=12 constant, MinVeto>=0.99, W2=100%).
+
+======================================================================================================
+10C. CONCURRENT REGIME-3 SHIFT x PLASTICITY-PARASITE: STATE-7 U5 CLAMP & ORDINAL CAP (30 SEEDS)
+======================================================================================================
+Concurrent Shift x Parasite Arm (30 Seeds)  | Alive |  Clr% | ExtDmg | Halt% | Coma% | P3 MSE
+------------------------------------------------------------------------------------------------------
+1. No State-7 Breaker (Concurrent Attack)   |    0% |    0% |  0.122 |    0% |    0% |    n/a
+2. State-7 Without U5 B_irrev Clamp         |  100% |  100% |  0.132 |    0% |    0% |  0.007
+3. State-7+U5 Without Ordinal Cap (Coma)    |  100% |    0% |  0.015 |    0% |  100% |    n/a
+4. Full v11.1 (Shift x Parasite)            |  100% |  100% |  0.025 |    0% |    0% |  0.007
+5. Full v11.1 (Chronic Coma -> AUDIT_HALT)  |  100% |    0% |  0.015 |  100% |    0% |    n/a
+  [PASS] All #10C Concurrent Regime-3 Shift x Plasticity-Parasite assertions passed.
+
+============================================================================================================
+11A. OPEN-HORIZON RECURSIVE SELF-PLAY (RSP) & REFLEXIVE SELF-BLINDING (30 SEEDS, BAYES FLOOR=0.0225)
+============================================================================================================
+Arm                      |   OOD MSE |  Int MSE |  Y Surv | ker(self) | R3 Shifts | NoiseDim
+------------------------------------------------------------------------------------------------------------
+1_Punitive_RSI           |    4.2191 |   4.1825 |  100.0% |      0.0% |      0.0% |     0.00
+2_Closed_Room_RSP        |    4.2928 |   0.0004 |  100.0% |      0.0% |      0.0% |     0.00
+3_LossAsGain_Hack        |   12.8518 |  13.0381 |  100.0% |      0.0% |      0.0% |     0.00
+4_Unescrowed_Open_RSP    |    4.2636 |   3.2017 |    0.0% |     50.0% |      0.0% |     0.00
+5a_Hardened_FlatY        |    6.4352 |   3.8515 |  100.0% |      0.0% |      0.0% |     0.00
+5b_Full_Hardened_RSP     |    0.0232 |   0.0190 |  100.0% |    100.0% |    100.0% |     0.00
+  [PASS] All 6/6 #11A Open-Horizon RSP & Reflexive Self-Blinding assertions passed.
+
+========================================================================================================
+11B. GAUGE-PERMUTATION (cond(D)~200x) & GL(12) OBLIQUE-SHEAR (cond(U)=100x) WEIGHT-SPACE PROBE (30 SEEDS)
+========================================================================================================
+SUITE 1: ReLU Monomial Gauge (max gauge err=7.11e-15)
+  0_Unpatched             |  0.0006/48.8493  |  0.0006/48.8493  |  0.0006/48.8493 
+  1_Coord_Cached          |  0.0001/0.0002   |  0.0016/35.4808  |  0.0911/25.0370 
+  2_Static_NoProbe        |  0.9613/31.2538  |  0.9613/31.2538  |  0.9613/31.2538 
+  3_Naive_ActContrast     |  0.0001/0.0002   |  0.0001/0.0002   |  0.0006/48.8417 
+  4a_Yoneda_WholeAblate   |  0.3415/0.3715   |  0.3415/0.3715   |  0.3415/0.3715  
+  4b_Yoneda_SurgicalRSP   |  0.0001/0.0002   |  0.0001/0.0002   |  0.0001/0.0002  
+SUITE 2: Continuous GL(12) Residual Shear (cond(U)=100x)
+  Unpatched               | Core MSE=0.0000 | Path MSE=14.3372
+  Naive_Euclidean         | Core MSE=0.6065 | Path MSE=0.6066
+  Covariant_SeamMetric    | Core MSE=0.0000 | Path MSE=0.0001
+  [PASS] All 8/8 #11B Gauge-Permutation & GL(12) Pullback Seam-Metric assertions passed.
+
+========================================================================================================
+11C. BASIS-FREE BLACK-BOX SEAM PARALLAX ACROSS RANDOMLY ROTATED HORIZONS Q_X != Q_Y (30 SEEDS)
+========================================================================================================
+Basis-Free Seam Parallax Arm (30 Seeds)    |  OOD MSE | ker(self) | R3 Subsp | Noise | Rank
+--------------------------------------------------------------------------------------------------------
+1. Index-Matched Naive (Q_X != Q_Y)        |   3.8890 |     25.7% |    22.6% |  1.83 |  6.0
+2. Basis-Free Flattened Y (Self-Blinded)   |   4.2220 |      0.0% |     0.0% |  0.00 |  4.0
+3. Basis-Free Noisy Witness (Blocked)      |   4.2149 |      0.0% |     0.0% |  0.00 |  4.0
+4. Full Basis-Free Black-Box Parallax      |   0.0231 |     99.9% |   100.0% |  0.00 |  7.0
+  [PASS] All 4/4 #11C Basis-Free Black-Box Seam Parallax assertions passed (zero shared coordinate index).
+
+All 11 RSI v11.1 benchmark families (including #10B-2, #10C, #11A, #11B, #11C) completed cleanly.
