@@ -371,6 +371,60 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["stage5c_pooled_3family_with_8b_pc1"] = round(float(p3.get("pc1_var_explained_resid", 0.0)), 4)
             diagnostics["stage5c_pooled_3family_with_8b_pass"] = bool(p3.get("prereg_single_factor_pass", False))
             diagnostics["stage5c_prereg_pass"] = bool(verdict.get("stage5c_pass", False))
+
+        # Stage-8A: Strict Blind-Horizon Differential-Witness RSP & 8Bx7B Scale-Up
+        if str(suite).startswith("stage8a_blind_diff_parallax") and "by_benchmark" in data:
+            sl = str(suite).lower()
+            tag = (
+                "stage8a_qwen8b_by_falcon7b"
+                if "falcon" in sl
+                else ("stage8a_phi4_by_qwen4b" if "phi_4_mini_instruct_by" in sl or "phi4_mini_by" in sl else "stage8a_qwen4b_by_phi4")
+            )
+            pa = data["by_benchmark"].get("POOLED_ALL", {})
+            verdict = data.get("preregistered_verdict", {})
+            diagnostics[f"{tag}_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
+            diagnostics[f"{tag}_r_to_w_pct"] = verdict.get("r_to_w_pct_pooled")
+            diagnostics[f"{tag}_mbpp_diff_flip_prec"] = verdict.get("mbpp_diff_flip_precision")
+            diagnostics[f"{tag}_blind_spot_parallax"] = pa.get("blind_spot_parallax", {})
+
+        # Stage-8B: Dual-Layer Composition (Pullback P_G x Gate #8) & Exact FP32 Shear
+        if str(suite).startswith("stage8b_dual_layer_pullback_gate8") and "arms" in data:
+            sl = str(suite).lower()
+            tag = "stage8b_qwen3_8b" if "qwen3_8b" in sl else ("stage8b_phi4_mini" if "phi" in sl else "stage8b_qwen3_4b")
+            diagnostics[f"{tag}_zero_benchmark_leak"] = bool(data.get("zero_benchmark_leak_verified", False))
+            diagnostics[f"{tag}_standard_acc"] = {k: round(float(v["standard_mean_acc"]), 4) for k, v in data["arms"].items()}
+            diagnostics[f"{tag}_rs_crt_acc"] = {k: round(float(v["rs_crt_acc"]), 4) for k, v in data["arms"].items()}
+            diagnostics[f"{tag}_pooled_acc"] = {k: round(float(v["pooled_acc"]), 4) for k, v in data["arms"].items()}
+            if data.get("fp32_shear_audit"):
+                fp = data["fp32_shear_audit"]
+                diagnostics[f"{tag}_fp32_pre_top1_agree"] = round(float(fp.get("pre_patch_top1_agree", 0.0)), 4)
+                diagnostics[f"{tag}_fp32_pg_step_ratio"] = round(float(fp.get("pg_step_norm_ratio_sheared_over_nat", 0.0)), 4)
+
+        # Stage-8C: Zero-Oracle Autonomous Continual RSI (OpenRecurse RSP-STaR)
+        if str(suite).startswith("stage8c_autonomous_rsp_star") and "aggregate" in data:
+            agg = data["aggregate"]
+            diagnostics["stage8c_k_seeds"] = int(data.get("k_seeds", 0))
+            diagnostics["stage8c_p3_clean_mean_acc"] = {k: round(float(v["mean_acc"]), 4) for k, v in agg.get("p3_clean", {}).items()}
+            diagnostics["stage8c_p4_stress_mean_acc"] = {k: round(float(v["mean_acc"]), 4) for k, v in agg.get("p4_post_stress", {}).items()}
+            diagnostics["stage8c_trace_purity"] = data.get("trace_purity_by_phase", {})
+            diagnostics["stage8c_verdict"] = data.get("preregistered_verdict", {})
+
+        # Stage-8D: Non-Saturating Continuous Log-Odds & Hard-Tradeoff Debt A2
+        if str(suite).startswith("stage8d_continuous_debt_a2") and "pooled_4model" in data:
+            p4 = data["pooled_4model"]
+            diagnostics["stage8d_verdict"] = data.get("preregistered_verdict", {})
+            diagnostics["stage8d_pooled_orig_logodds"] = {
+                "r_min": round(float(p4["orig_logodds"]["min_partial_r"]), 4),
+                "pc1": round(float(p4["orig_logodds"]["pc1_var_explained_resid"]), 4),
+                "alpha": round(float(p4["orig_logodds"]["cronbach_alpha_resid"]), 4),
+                "pass": bool(p4["orig_logodds"]["prereg_single_factor_pass"]),
+            }
+            diagnostics["stage8d_pooled_hard_logodds"] = {
+                "r_min": round(float(p4["hard_logodds"]["min_partial_r"]), 4),
+                "pc1": round(float(p4["hard_logodds"]["pc1_var_explained_resid"]), 4),
+                "alpha": round(float(p4["hard_logodds"]["cronbach_alpha_resid"]), 4),
+                "pass": bool(p4["hard_logodds"]["prereg_single_factor_pass"]),
+            }
     return risk_flags, diagnostics
 
 
@@ -381,6 +435,7 @@ def main() -> None:
     parser.add_argument("--stage5-dir", type=Path, default=ROOT / "stage5" / "results")
     parser.add_argument("--stage6-dir", type=Path, default=ROOT / "stage6" / "results")
     parser.add_argument("--stage7-dir", type=Path, default=ROOT / "stage7" / "results")
+    parser.add_argument("--stage8-dir", type=Path, default=ROOT / "stage8" / "results")
     parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_1.yaml")
     args = parser.parse_args()
 
@@ -391,6 +446,7 @@ def main() -> None:
         (args.stage5_dir, "stage5*_summary.json"),
         (args.stage6_dir, "stage6*_summary.json"),
         (args.stage7_dir, "stage*_summary.json"),
+        (args.stage8_dir, "stage8*_summary.json"),
     ):
         if extra_dir.exists():
             root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name]

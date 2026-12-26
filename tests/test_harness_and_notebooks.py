@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) >= 24
+    assert len(nb_files) >= 28
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
@@ -361,6 +361,58 @@ def test_v11_1_benchmarks_and_stage7_integrity():
             seen_5c = True
     assert seen_7b >= 2
     assert seen_5c is True
+
+
+def test_stage8_competence_suite_integrity():
+    import json
+    from stage4.common_v10_4 import CANARY_STRING
+
+    # 1. Stage-8 scripts & Modal runner parse cleanly and expose main()
+    stage8_scripts = [
+        ROOT / "stage8" / "stage8a_blind_diff_parallax.py",
+        ROOT / "stage8" / "stage8b_dual_layer_pullback_gate8.py",
+        ROOT / "stage8" / "stage8c_autonomous_rsp_star.py",
+        ROOT / "stage8" / "stage8d_continuous_debt_a2.py",
+        ROOT / "scripts" / "modal_stage8_runner.py",
+    ]
+    for p in stage8_scripts:
+        assert p.exists(), f"Missing Stage-8 script: {p}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 2. Stage-8 preregistered spec & report exist
+    assert (ROOT / "docs" / "stage8_competence_spec.md").exists()
+    assert (ROOT / "docs" / "stage8_competence_uplift_report.md").exists()
+
+    # 3. All 8 canonical Stage-8 JSON summaries exist, are canary-free, and pass internal guards
+    s8_jsons = sorted((ROOT / "stage8" / "results").glob("stage8*_summary.json"))
+    assert len(s8_jsons) >= 8
+    seen_8a = 0
+    seen_8b = 0
+    seen_8c = False
+    seen_8d = False
+    for jf in s8_jsons:
+        raw = jf.read_text(encoding="utf-8")
+        assert CANARY_STRING not in raw
+        payload = json.loads(raw)
+        assert payload.get("canary_check_passed") is True
+        suite = str(payload.get("suite", ""))
+        if suite.startswith("stage8a_blind_diff_parallax"):
+            seen_8a += 1
+        elif suite.startswith("stage8b_dual_layer_pullback_gate8"):
+            assert payload.get("zero_benchmark_leak_verified") is True
+            seen_8b += 1
+        elif suite.startswith("stage8c_autonomous_rsp_star"):
+            assert payload.get("zero_oracle_verified") is True
+            assert payload.get("k_seeds") == 3
+            seen_8c = True
+        elif suite.startswith("stage8d_continuous_debt_a2"):
+            assert payload["pooled_4model"]["orig_logodds"]["prereg_single_factor_pass"] is True
+            seen_8d = True
+    assert seen_8a >= 3
+    assert seen_8b >= 3
+    assert seen_8c is True
+    assert seen_8d is True
 
 
 
