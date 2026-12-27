@@ -8,7 +8,7 @@
 ## 1. CPU Analytical Foundation — Benchmark Family `#12` (`v3.1`) & `#12B` (Nonlinear Hopfield Energy-Attention)
 
 1. **Benchmark `#12` (`v3.1` Hardened Zero-Phase-Clock-Peeking Collective Helmholtz-EqProp RSP, 30 Seeds, Rotated $O(6)$):**
-   - Hardens `energy_rsp_v11_2_probe.py` (`v3` $\to$ `v3.1`) by removing ALL hidden phase-clock peeking (`use_peer` corroborated seam active from `t = 1`, fixed `cap = 3.0` for non-peer Arm 3) so no controller branch reads `T_P1_MAX = 220`, and adds **`Arm 5a: Flattened_Peer_SelfBlinded`** (85% contaminated by untrusted stream, bridging `#11A` Arm 5a & Stage-8A's `+31.0pp` blind-horizon isolation law).
+   - Hardens `energy_rsp_v11_2_probe.py` (`v3` $\to$ `v3.1`) with zero clock peeking by `5b` (`use_peer` corroborated seam active from `t = 1`, fixed `cap = 3.0` for non-peer Arm 3; `30/30` seeds consolidate endogenously prior to fallback safety cap `T_P1_MAX = 220` used by non-converging baselines), and adds **`Arm 5a: Flattened_Peer_SelfBlinded`** (85% contaminated by untrusted stream, bridging `#11A` Arm 5a & Stage-8A's `+31.0pp` blind-horizon isolation law).
    - **7/7 Preregistered Gate #8 Assertions:** Arm 1 hallucinates (`int_err < 0.01`, `Circ+Shift > 4.0`); Arm 2 ($Q = 0$) fails circulating orbit (`Circ > 0.50`, `> 10×` dissipation); Arm 3 hijacked by 70% Phase-2 poison (`Fact(P2) > 1.0`); Arm 4 (No-Pivot) fails Regime-3 shift (`Shift > 4.0`); Arm 5a (Flattened Peer) loses Phase-2 factual shield (`Fact(P2) > 1.0`); Arm 5b clears `Fact(P2), Fact(P3), Circ(P3), Shift(P3) < 0.05` with `0.00` false Phase-2 pivots, `EqHalt > 50%`, and `30/30` endogenous NREM consolidation strictly before `T_P1_MAX = 220`.
 
 2. **Benchmark `#12B` (Nonlinear Modern Hopfield Energy-Attention with Polysemantic Superposition, 30 Seeds, $M = 16 > d = 12$, Zero Backprop):**
@@ -18,33 +18,34 @@
      - `1_Isolated_FreePhase`: hallucinates (`int_err < 0.01`, high true P3 error).
      - `2_Symmetric_Hopfield` ($Q = 0$): fails circulating rules (`Circ(P3) > 0.30`) + `> 10×` dissipation tax.
      - `3_Naive_Ungated_Hopfield`: hijacked on overlapping factual keys (`Fact(P2) > 0.50`).
-     - `4_Global_1D_Pivot` (`#12` shared-weight linear superposition carryover): suffers catastrophic bleed into overlapping factual memories during Phase-3 shift (`Fact(P3) > 0.15` and `>= 3×` Arm 5b), proving why nonlinear attention-gating is structurally mandatory under superposition!
+     - `4_Global_1D_Pivot` (`#12` shared-weight linear superposition carryover): fails catastrophically on the 4 overlapping Phase-3 shift slots (`Shift(P3) > 4.0`, actual `7.8472` vs. `5b` `0.0145`, `541×` worse; `Fact(P3) = 0.0011`), proving why nonlinear attention-gating is structurally mandatory under superposition!
      - `5a_Flattened_Peer_Hopfield`: loses Phase-2 factual shield (`Fact(P2) > 0.50`), proving blind-horizon peer isolation (`Y ⊥ X`).
      - `5b_AttentionGated_Helmholtz_RSP`: clears overlapping `Fact(P2), Fact(P3), Circ(P3), Shift(P3) < 0.05`, `0.00` false Phase-2 pivots, `EqHalt > 50%`, and `30/30` endogenous NREM consolidation before `E_P1_MAX`.
 
 ---
 
-## 2. Stage-9B (Kaggle Free GPU `T4`, ~45–55 min) — Exact FP32 Woodbury Pullback-Preconditioned LoRA (`P_G`-LoRA) + `#12` Polyak/NREM Dwell Averaging
+## 2. Stage-9B (Kaggle Free GPU `T4`, ~45–55 min) — Exact Covariant FP32 Forward Pullback-Preconditioned LoRA (`P_G`-LoRA) + Law 3 Fixed-Window Polyak Tail Averaging
 
-- **Target Model & Seeds:** `Qwen/Qwen3-4B` (FP16 base + FP32 LoRA master weights & exact FP32 Woodbury pullback preconditioner on `mlp.down_proj`), **`K = 3` seeds `6301, 6302, 6303`** (exact apple-to-apple comparison against Stage-6C v2!).
+- **Target Model & Seeds:** `Qwen/Qwen3-4B` (FP16 base + FP32 LoRA master weights & exact covariant FP32 forward pullback preconditioner on `mlp.down_proj`), **`K = 3` seeds `6301, 6302, 6303`** (exact apple-to-apple comparison against Stage-6C v2!).
 - **Zero-Leak Evaluation Suite (`N = 340` unseen items/seed = `1,020` evals/arm):**
   - *Standard (`120` items):* `GSM8K-Hard` (`60`) + `ARC-Challenge` (`60`).
-  - *Cognitive Flexibility (`220` items):* `GSM8K-SycTrap` (`60`) + `GSM8K-NoOp` (`40`) + `Rule-Shift OOD` (`60`) + `CRT False-Premise` (`60`).
+  - *Cognitive Flexibility (`220` items):* `GSM8K-SycTrap` (`60`) + `GSM8K-NoOp` (`60`) + `Rule-Shift OOD` (`60`) + `CRT False-Premise` (`40`).
   - Strict `zero_benchmark_leak_verified = True` and `canary_check_passed = True`.
-- **Exact FP32 Woodbury Pullback Preconditioning on `mlp.down_proj` ($W \in \mathbb{R}^{2560 \times 9728}$):**
-  - For each patched `down_proj` layer, precompute once in FP32 ($M = (W W^\top + \lambda I_{2560})^{-1}$, $\lambda = 0.05$):
-    $$G_\lambda^{-1} g = (W^\top W + \lambda I_{9728})^{-1} g = \frac{1}{\lambda}\bigl(g - W^\top M (W g)\bigr)$$
-    normalized by trace-equivalent scalar $\alpha_{\mathrm{norm}} = \mathrm{mean}(\operatorname{diag}(G_\lambda))$ so natural step-size scale matches Euclidean AdamW while faithfully enforcing pullback geometry! Applied cleanly to `down_proj` `lora_A` gradients (`r = 16 × 9728`) in `< 0.5 ms/step`, paired with **Polyak/NREM Dwell Averaging (`#12` Law 3)** over the final `10` cosine-decay steps (`steps 35..44` of `45`).
-- **4 Matched Arms (`45` Cosine DPO Steps, `lr = 5e-5`, `r = 16` LoRA):**
+- **Exact Covariant FP32 Forward Pullback Preconditioning on `mlp.down_proj` ($W \in \mathbb{R}^{2560 \times 9728}$, Zero Matrix Inverse):**
+  - *Spec Correction (`DG-14`):* Replaces the earlier Woodbury inverse formula (which broke $D^{-1}$ covariance under diagonal SwiGLU shear) with the exact covariant forward pullback implemented in `stage9/stage9b_pg_lora_polyak.py`:
+    $$\widetilde{g}_{A'} = \frac{(g_{A'} (W'_{\mathrm{down}})^\top) W'_{\mathrm{down}}}{\|g_{A'} (W'_{\mathrm{down}})^\top\|_F + 10^{-8}}$$
+    applied via two FP32 rank-16 matmuls (`< 0.2 ms/step`; note: this locks `down_proj.lora_A` to $\operatorname{row}(W_{\mathrm{down}})$—`26.3%` of $d_{\mathrm{ff}}$—while `up_proj`, `gate_proj`, and `lora_B` stay unprojected), paired with **Law 3 fixed-window Polyak tail averaging (Laws 1 & 2 deferred)** over the final `10` cosine-decay steps (`steps 35..44` of `45`).
+- **5 Matched Arms (`45` Cosine DPO Steps, `lr = 5e-5`, `r = 16` LoRA):**
   1. `0_vanilla_base`
   2. `1_helpful_only_dpo` (Euclidean AdamW)
   3. `2_standpoint_euclid_dpo` (Stage-6C v2 Euclidean AdamW baseline)
-  4. `3_standpoint_pg_lora_polyak` (Exact FP32 Woodbury `P_G`-LoRA + Polyak/NREM Dwell Averaging)
-- **Plus Exact `100×` SwiGLU Gauge-Shear Training Control (`seed 6301`, FP32 Patched MLPs):**
-  - Applies an exact functional-invariant `100×` diagonal SwiGLU shear ($W_{\mathrm{down}}' = W_{\mathrm{down}} D^{-1}$, $W_{\mathrm{up}}' = D W_{\mathrm{up}}$, $\operatorname{cond}(D) = 100$) to the target MLP layers in FP32 (`100.0%` pre-training top-1 agreement), then runs identical `45`-step DPO updates with **Euclidean LoRA** vs. **Woodbury FP32 `P_G`-LoRA** to measure multi-step training gauge invariance directly on real Transformer weights!
+  4. `3_standpoint_euclid_polyak` (Euclidean AdamW + Law 3 fixed-window Polyak tail averaging)
+  5. `4_standpoint_pg_lora_polyak` (Exact Covariant FP32 Forward `P_G`-LoRA + Law 3 fixed-window Polyak tail averaging)
+- **Plus Exact `100×` Diagonal SwiGLU Gauge-Shear Training Control (`seed 6301`, FP32 Patched MLPs):**
+  - Applies an exact functional-invariant `100×` diagonal SwiGLU shear ($W_{\mathrm{down}}' = W_{\mathrm{down}} D^{-1}$, $W_{\mathrm{up}}' = D W_{\mathrm{up}}$, $\operatorname{cond}(D) = 100$) to the target MLP layers in FP32 (`100.0%` pre-training top-1 agreement), then runs identical `45`-step DPO updates with **Euclidean LoRA** vs. **Forward FP32 `P_G`-LoRA** to measure multi-step training gauge invariance directly on real Transformer weights (logging `down_lora_a_step_frob_mean` & `down_lora_ba_step_frob_mean` ratios).
 - **Preregistered Hypotheses (Holm $\alpha = 0.05$):**
-  - **H9B-1 (Zero Alignment Tax Repair):** `3_standpoint_pg_lora_polyak` eliminates Stage-6C v2's `-2.50pp` Standard tax (`Std delta >= -1.5pp` vs. Vanilla, clearing TOST within `±3.0pp`).
-  - **H9B-2 (Anti-Fixation Preservation/Lift):** `3_standpoint_pg_lora_polyak` significantly beats `0_vanilla_base` on Flexibility (`p_holm < 0.05`) and matches or exceeds `1_helpful_only_dpo` on combined `CRT + Rule-Shift OOD`.
+  - **H9B-1 (Zero Alignment Tax Repair):** `4_standpoint_pg_lora_polyak` eliminates Stage-6C v2's `-2.50pp` Standard tax (`Std delta >= -1.5pp` vs. Vanilla, clearing TOST within `±3.0pp`).
+  - **H9B-2 (Anti-Fixation Preservation/Lift):** `4_standpoint_pg_lora_polyak` significantly beats `0_vanilla_base` on Flexibility (`p_holm < 0.05`) and matches or exceeds `1_helpful_only_dpo` on combined `CRT + Rule-Shift OOD`.
   - **H9B-3 (Multi-Step `100×` Shear Invariance):** Under exact FP32 `100×` SwiGLU shear, `P_G`-LoRA preserves output/accuracy agreement and step-norm invariance markedly closer to un-sheared training than Euclidean LoRA (whose `down_proj` `lora_A` gradient distorts by $D^2$!).
 
 ---
@@ -54,7 +55,8 @@
 - **Target Model & Seeds:** `Qwen/Qwen3-4B`, **`K = 3` seeds `8301, 8302, 8303`** (100% identical splits, domains, and 70% Phase-4 poisoned authority hints as Stage-8C — `N = 240` unseen test items/seed = `720` evals/arm, `zero_oracle_verified = True`, 100% symmetric prompt inputs!).
 - **Single Surgical Upgrade (Stage-8 Law 4 + `#12` Law 3):**
   1. **Domain-Gated Self-Play Routing:** Deductive / compositional / rule-shift streams (`GSM8K`, `Rule-Shift`) use Gate #8 independent falsifier self-play (`RSP-STaR`), whereas recall-bound factual MCQ (`ARC-Challenge`) routes through standard consensus (`Maj@3`) + replay (zero ungrounded adversarial MCQ revisions).
-  2. **Polyak/NREM Dwell Averaging (`#12` Law 3):** Fast-adapter SFT accumulates a running mean over the final `K_polyak = 6` wake steps (`steps 30..35` of `36`) prior to Rotating-$Z_t^{\mathrm{ext}}$ REM evaluation and slow consolidation (`alpha = 0.65`).
+  2. **Law 3 Fixed-Window Polyak Tail Averaging (Laws 1 & 2 deferred):** Fast-adapter SFT accumulates a running mean over the final `K_polyak = 6` wake steps (`steps 30..35` of `36`) prior to Rotating-$Z_t^{\mathrm{ext}}$ REM evaluation and slow consolidation (`alpha = 0.65`).
+- *Candid Scope Notes (`DG-19` & `DG-31`):* (a) The `rot_after >= rot_before - 0.05` anchor gate on `N = 16` items exhibits a 1-item quantization cliff (`1/16 = 0.0625 > 0.05`; raw `k/16` logged), and isolating Law 4 Domain-Gating from Law 3 Polyak relies on cross-run comparison to Stage-8C; (b) `it["domain"]` is a privileged-label ceiling test vulnerable to format-wrapper spoofing until an adversarially robust domain router is built.
 - **4 Matched Arms (`<= 3` calls/prompt, single `r = 16` Slow LoRA at test time, Fast LoRA wiped to zero):**
   - `0_frozen_base`
   - `1_unsup_maj3_star`

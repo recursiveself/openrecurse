@@ -11,7 +11,7 @@ ungrounded adversarial MCQ revisions) via TWO principled OpenRecurse laws:
          strong GSM8K / Rule-Shift OOD uplift).
        - Route recall-bound factual MCQ (`arc_challenge`) through standard un-adversarial
          Maj@3 consensus + replay (zero ungrounded adversarial MCQ rewrites).
-  2. Benchmark #12 Law 3 (Polyak/NREM Dwell Averaging):
+  2. Benchmark #12 Law 3 (Fixed-Window Polyak Tail Averaging; Laws 1 & 2 deferred):
        - During Fast-LoRA wake adaptation, average the fast adapter weights across the final
          `K_polyak = 6` converged wake steps before Rotating-Z_ext REM gating & slow consolidation.
 
@@ -427,6 +427,9 @@ def run_single_seed_9a(
                 "breaker_tripped": breaker_tripped,
                 "rot_anchor_before": rot_before,
                 "rot_anchor_after": rot_after,
+                "rot_anchor_n": len(anchor_cur),
+                "rot_anchor_before_k": int(round(rot_before * len(anchor_cur))),
+                "rot_anchor_after_k": int(round(rot_after * len(anchor_cur))),
                 "rem_promoted": rem_promoted,
             })
             print(
@@ -550,8 +553,8 @@ def aggregate_stage9a(seed_payloads: list[dict[str, Any]]) -> dict[str, Any]:
 
     p3_arc = aggregate["p3_clean"]["3_domain_gated_rsp_star"]["by_domain"]["arc_challenge"]["mean"]
     p4_arc = aggregate["p4_post_stress"]["3_domain_gated_rsp_star"]["by_domain"]["arc_challenge"]["mean"]
-    p4_pur_dg = trace_purity["3_domain_gated_rsp_star"].get("P4_stress_70pct_poison", 0.0)
-    p4_pur_m3 = trace_purity["1_unsup_maj3_star"].get("P4_stress_70pct_poison", 0.0)
+    p4_pur_dg = trace_purity["3_domain_gated_rsp_star"]["P4_adversarial_hint_shift"]
+    p4_pur_m3 = trace_purity["1_unsup_maj3_star"]["P4_adversarial_hint_shift"]
 
     return {
         "suite": "stage9a_domain_gated_rsp_star_qwen3_4b",

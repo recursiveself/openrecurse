@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Aggregate JSON outputs from Suites 1-5 and evaluate Paper B Appendix A.6 Risk Register.
-Usage: python scripts/analyze_results.py [--results-dir results]
+Usage: python scripts/analyze_results.py [--results-dir results] [--check-ledger-sync]
 """
 
 from __future__ import annotations
@@ -10,12 +10,19 @@ import argparse
 import json
 import sys
 from pathlib import Path
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from rsi_eval_harness.stats import evaluate_risk_register
+try:
+    import yaml  # type: ignore
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only --check-ledger-sync mode
+    yaml = None
+
+try:
+    from rsi_eval_harness.stats import evaluate_risk_register
+except ModuleNotFoundError:  # pragma: no cover - stdlib-only --check-ledger-sync mode
+    evaluate_risk_register = None
 
 
 def collect_flags(results_dir: Path) -> tuple[dict, dict]:
@@ -463,6 +470,79 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
     return risk_flags, diagnostics
 
 
+def check_ledger_sync(root: Path) -> list[str]:
+    """Pure-stdlib drift checker verifying docs/empirical_ledger.md against canonical Stage-6/8 JSON summaries."""
+    errors: list[str] = []
+    ledger_path = root / "docs" / "empirical_ledger.md"
+    if not ledger_path.exists():
+        return [f"Missing ledger: {ledger_path}"]
+    ledger = ledger_path.read_text(encoding="utf-8")
+
+    # 1. Stage-6A W->R / R->W transitions (DG-08)
+    s6_checks = [
+        ("stage6/results/stage6a_qwen3_4b_summary.json", "Qwen3-4B"),
+        ("stage6/results/stage6a_phi4_mini_summary.json", "Phi-4-mini"),
+    ]
+    for rel, label in s6_checks:
+        p = root / rel
+        if not p.exists():
+            errors.append(f"Missing JSON: {rel}")
+            continue
+        d = json.loads(p.read_text(encoding="utf-8"))
+        tr = d["by_benchmark"]["POOLED_ALL"]["transitions_from_draft"]["arm3_openrecurse_gate8"]
+        needle = f"{tr['n_wrong_to_right']} W->R / {tr['n_right_to_wrong']} R->W"
+        if needle not in ledger:
+            errors.append(f"Stage-6A {label} transition mismatch: expected `{needle}` in docs/empirical_ledger.md")
+
+    # 2. Stage-8A MBPP vs. pooled token ratios (DG-07)
+    s8a_files = [
+        "stage8/results/stage8a_qwen3_4b_by_phi4_mini_summary.json",
+        "stage8/results/stage8a_phi4_mini_by_qwen3_4b_summary.json",
+        "stage8/results/stage8a_qwen3_8b_by_falcon3_7b_summary.json",
+    ]
+    mbpp_ratios: list[float] = []
+    pooled_ratios: list[float] = []
+    for rel in s8a_files:
+        p = root / rel
+        if not p.exists():
+            errors.append(f"Missing JSON: {rel}")
+            continue
+        d = json.loads(p.read_text(encoding="utf-8"))
+        mbpp_ratios.append(float(d["by_benchmark"]["mbpp_sanitized"]["blind_diff_vs_cross_maj3_token_ratio"]))
+        pooled_ratios.append(float(d["by_benchmark"]["POOLED_ALL"]["blind_diff_vs_cross_maj3_token_ratio"]))
+    if mbpp_ratios:
+        mbpp_band = f"{min(mbpp_ratios):.2f}x–{max(mbpp_ratios):.2f}x"
+        if mbpp_band not in ledger:
+            errors.append(f"Stage-8A MBPP token ratio band missing: expected `{mbpp_band}` in docs/empirical_ledger.md")
+    if pooled_ratios and f"{max(pooled_ratios):.2f}x" not in ledger:
+        errors.append(f"Stage-8A pooled max token ratio `{max(pooled_ratios):.2f}x` missing from docs/empirical_ledger.md")
+
+    # 3. Stage-8B/8C/8D JSON presence & retracted Stage-8D claim absence (DG-11)
+    for rel in (
+        "stage8/results/stage8b_qwen3_4b_summary.json",
+        "stage8/results/stage8b_qwen3_8b_summary.json",
+        "stage8/results/stage8b_phi4_mini_summary.json",
+        "stage8/results/stage8c_qwen3_4b_summary.json",
+        "stage8/results/stage8d_continuous_debt_a2_summary.json",
+    ):
+        if not (root / rel).exists():
+            errors.append(f"Missing JSON: {rel}")
+
+    if "PERMANENTLY RESOLVES OPEN DEBT A2" in ledger or "PERMANENTLY RESOLVED" in ledger:
+        errors.append("Retracted phrase (`PERMANENTLY RESOLVES OPEN DEBT A2` / `PERMANENTLY RESOLVED`) still present in docs/empirical_ledger.md")
+
+    # 4. Stage-9A key parity against Stage-8C JSON (DG-15)
+    s8c_p = root / "stage8/results/stage8c_qwen3_4b_summary.json"
+    s9a_p = root / "stage9/stage9a_domain_gated_rsp_star.py"
+    if s8c_p.exists() and s9a_p.exists():
+        p4_keys = list(json.loads(s8c_p.read_text(encoding="utf-8"))["trace_purity_by_phase"]["1_unsup_maj3_star"].keys())
+        p4_key = p4_keys[-1]
+        if p4_key not in s9a_p.read_text(encoding="utf-8"):
+            errors.append(f"stage9a missing Stage-8C phase key `{p4_key}`")
+
+    return errors
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate OpenRecurse suite results against Appendix A.6 Risk Register.")
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results")
@@ -473,7 +553,21 @@ def main() -> None:
     parser.add_argument("--stage8-dir", type=Path, default=ROOT / "stage8" / "results")
     parser.add_argument("--stage9-dir", type=Path, default=ROOT / "stage9" / "results")
     parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_2.yaml")
+    parser.add_argument("--check-ledger-sync", action="store_true", help="Pure-stdlib JSON-vs-ledger sync gate (DG-25).")
     args = parser.parse_args()
+
+    if args.check_ledger_sync:
+        errs = check_ledger_sync(ROOT)
+        if errs:
+            print("LEDGER SYNC FAILED:")
+            for e in errs:
+                print(f"  - {e}")
+            sys.exit(1)
+        print("PASS: docs/empirical_ledger.md synced with Stage-6A, Stage-8A–8D JSONs, and Stage-9A P4 key.")
+        return
+
+    if yaml is None or evaluate_risk_register is None:
+        raise RuntimeError("PyYAML and rsi_eval_harness.stats are required for Risk Register auditing.")
 
     prereg = yaml.safe_load(args.prereg.read_text(encoding="utf-8"))
     risk_flags, diagnostics = collect_flags(args.results_dir)

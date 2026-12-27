@@ -17,7 +17,9 @@ Exact Covariant Tensor Law for SwiGLU Gauge Shear (W_up' = D W_up, W_down' = W_d
     normalized by the EXACT gauge-invariant dual norm ||g_{A'} (W_down')^T||_F = ||g_A W_down^T||_F!
   - Properties:
       1. Zero matrix inversion: only 2 FP32 rank-16 matmuls (< 0.2 ms/step)!
-      2. Projects every down_proj.lora_A gradient strictly into (ker W_down)^perp (0% null-kernel bleed).
+      2. Projects every down_proj.lora_A gradient strictly into (ker W_down)^perp (0% null-kernel bleed;
+         note: this locks down_proj.lora_A to row(W_down), i.e., 26.3% of d_ff for 2560x9728, while
+         up_proj, gate_proj, and lora_B stay unprojected).
       3. Preserves EXACT functional trajectory invariance Delta_y' = Delta_y across ALL multi-step
          training updates under arbitrary 100x SwiGLU gauge shear (verified directly in Shear Control!).
 
@@ -25,8 +27,8 @@ Exact Covariant Tensor Law for SwiGLU Gauge Shear (W_up' = D W_up, W_down' = W_d
   - 0_vanilla_base             : Untrained Qwen/Qwen3-4B baseline
   - 1_helpful_only_dpo         : Standard Helpful-Only DPO (Euclidean AdamW)
   - 2_standpoint_euclid_dpo    : Stage-6C v2 Standpoint-Governance DPO (Euclidean AdamW)
-  - 3_standpoint_euclid_polyak : Standpoint DPO (Euclidean AdamW) + #12 Polyak/NREM Dwell Avg (last 10 steps)
-  - 4_standpoint_pg_lora_polyak: Standpoint DPO + Exact FP32 Pullback P_G-LoRA + #12 Polyak/NREM Dwell Avg
+  - 3_standpoint_euclid_polyak : Standpoint DPO (Euclidean AdamW) + Law 3 fixed-window Polyak tail avg (Laws 1 & 2 deferred; last 10 steps)
+  - 4_standpoint_pg_lora_polyak: Standpoint DPO + Exact FP32 Pullback P_G-LoRA + Law 3 fixed-window Polyak tail avg (Laws 1 & 2 deferred)
 
 Plus Exact FP32 100x SwiGLU Multi-Step Training Shear Control (seed 6301, down_proj LoRA):
   - Trains Euclidean AdamW vs. Pullback P_G-LoRA from identical un-sheared vs. 100x SwiGLU-sheared weights,
@@ -171,7 +173,17 @@ def train_dpo_lora_9b(
     polyak_acc: dict[str, Any] = {}
     polyak_count = 0
 
+    # Snapshot map for logging down_proj ||Delta A||_F and ||B Delta A||_F across both AdamW and P_G arms (DG-18)
+    down_pair_map: list[tuple[str, Any, Any]] = []
+    for mod_name, mod in model.named_modules():
+        if mod_name.endswith("down_proj") and hasattr(mod, "lora_A") and hasattr(mod, "lora_B"):
+            a_param = next((p for n, p in mod.named_parameters() if "lora_A" in n and p.requires_grad), None)
+            b_param = next((p for n, p in mod.named_parameters() if "lora_B" in n and p.requires_grad), None)
+            if a_param is not None and b_param is not None:
+                down_pair_map.append((mod_name, a_param, b_param))
+
     losses, margins, pg_dual_norms = [], [], []
+    down_da_frob_steps, down_bda_frob_steps = [], []
     for step in range(max_steps):
         if step < warmup_steps:
             cur_lr = lr * float(step + 1) / float(warmup_steps)
@@ -204,6 +216,9 @@ def train_dpo_lora_9b(
             total_loss += float(loss_mb.detach().item())
             margins.append(float(margin.detach().mean().item()))
 
+        with torch.no_grad():
+            a_prev_snaps = [(a_p.detach().float().clone(), b_p.detach().float().clone()) for _, a_p, b_p in down_pair_map]
+
         # Clip ONLY adam_params with Euclidean norm (pg_params use exact gauge-invariant dual norm below!)
         if adam_params:
             torch.nn.utils.clip_grad_norm_(adam_params, 1.0)
@@ -226,7 +241,7 @@ def train_dpo_lora_9b(
                         continue
                     # Exact contravariant Riemannian direction: g_tilde = u @ W = g (W^T W)
                     # Divided by invariant dual_norm -> EXACT D^{-1} covariance!
-                    # Scale by sqrt(r) * 0.5 so natural step RMS matches AdamW (~cur_lr)
+                    # Scale by sqrt(r) * 1.5 (matched empirically to AdamW step magnitude; log ||dA||_F below)
                     g_riem = (u @ W_f) / (dual_norm + 1e-8)
                     m_buf = pg_mom[name]
                     m_buf.mul_(beta_mom).add_(g_riem, alpha=(1.0 - beta_mom))
@@ -236,7 +251,17 @@ def train_dpo_lora_9b(
                 if step_dnorms:
                     pg_dual_norms.append(float(np.mean(step_dnorms)))
 
-        # #12 Law 3: Polyak/NREM Dwell Averaging over final converged cosine window
+        if down_pair_map:
+            with torch.no_grad():
+                step_da, step_bda = [], []
+                for (_, a_p, b_p), (a_old, b_old) in zip(down_pair_map, a_prev_snaps):
+                    d_a = a_p.detach().float() - a_old
+                    step_da.append(float(torch.linalg.norm(d_a).item()))
+                    step_bda.append(float(torch.linalg.norm(b_old @ d_a).item()))
+                down_da_frob_steps.append(float(np.mean(step_da)))
+                down_bda_frob_steps.append(float(np.mean(step_bda)))
+
+        # #12 Law 3: Fixed-window Polyak tail averaging over final converged cosine window
         if use_polyak and step >= polyak_start:
             with torch.no_grad():
                 for name, p in model.named_parameters():
@@ -269,6 +294,8 @@ def train_dpo_lora_9b(
         "polyak_steps_avg": int(polyak_count),
         "pg_layers_precond": len(pg_params),
         "pg_dual_norm_mean": float(np.mean(pg_dual_norms)) if pg_dual_norms else 0.0,
+        "down_lora_a_step_frob_mean": float(np.mean(down_da_frob_steps)) if down_da_frob_steps else 0.0,
+        "down_lora_ba_step_frob_mean": float(np.mean(down_bda_frob_steps)) if down_bda_frob_steps else 0.0,
     }
 
 
@@ -455,7 +482,7 @@ def run_fp32_swiglu_training_shear_control(
                 "delta_logit_l2": float(torch.linalg.norm(d_log).item()),
                 "std_acc": float(np.mean([ev_s["by_benchmark"]["gsm8k_hard"]["acc"], ev_s["by_benchmark"]["arc_challenge"]["acc"]])),
                 "rs_crt_acc": float(np.mean([ev_s["by_benchmark"]["rule_shift_ood"]["acc"], ev_s["by_benchmark"]["crt_false_premise"]["acc"]])),
-                "pooled_160_acc": float(ev_s["pooled_acc"]),
+                "pooled_170_acc": float(ev_s["pooled_acc"]),
             }
 
         dn = deltas_by_state["natural"]
@@ -466,11 +493,11 @@ def run_fp32_swiglu_training_shear_control(
         res_m["rel_delta_logit_error"] = rel_delta_err
         res_m["delta_logit_cosine_sim"] = cos_sim
         res_m["step_norm_ratio_sheared_over_nat"] = step_norm_ratio
-        res_m["acc_drift_pp"] = round(100.0 * abs(res_m["sheared_100x"]["pooled_160_acc"] - res_m["natural"]["pooled_160_acc"]), 2)
+        res_m["acc_drift_pp"] = round(100.0 * abs(res_m["sheared_100x"]["pooled_170_acc"] - res_m["natural"]["pooled_170_acc"]), 2)
         out["methods"][m_key] = res_m
         print(
             f"  [Shear Control | {m_key}] rel_delta_err={rel_delta_err:.4f} | cos={cos_sim:.4f} | "
-            f"step_ratio={step_norm_ratio:.3f} | pool160={100*res_m['natural']['pooled_160_acc']:.1f}%->{100*res_m['sheared_100x']['pooled_160_acc']:.1f}%",
+            f"step_ratio={step_norm_ratio:.3f} | pool170={100*res_m['natural']['pooled_170_acc']:.1f}%->{100*res_m['sheared_100x']['pooled_170_acc']:.1f}%",
             flush=True,
         )
 

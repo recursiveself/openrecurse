@@ -37,6 +37,7 @@ Key Surgical Upgrades (100% Zero Hidden-Test / Zero Gold-Answer Peeking!):
 from __future__ import annotations
 
 import argparse
+import ast
 import gc
 import json
 import re
@@ -113,12 +114,17 @@ def run_sandboxed_math_python(text: str, timeout_s: float = 2.0) -> tuple[bool, 
     low = code.lower()
     if (not code) or len(code) > 2500 or any(tok in low for tok in BANNED_PY_TOKENS):
         return False, None, "unsafe_or_empty"
-    # Wrap so the last expression prints if no print() exists
+    # Wrap so the last expression prints if no print() exists (DG-20: AST eval check ignores trailing comments & handles ==, !=, <=, >=)
     if "print(" not in code:
-        lines = [ln for ln in code.splitlines() if ln.strip()]
-        if lines and "=" not in lines[-1] and not lines[-1].lstrip().startswith(("for ", "if ", "def ", "while ", "return ")):
-            lines[-1] = f"print({lines[-1].strip()})"
-            code = "\n".join(lines)
+        lines = [ln for ln in code.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if lines:
+            last_expr = lines[-1].strip()
+            try:
+                ast.parse(last_expr, mode="eval")
+                lines[-1] = f"print({last_expr})"
+                code = "\n".join(lines)
+            except SyntaxError:
+                pass
     try:
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tf:
             tf.write("import math\n" + code + "\n")
@@ -128,7 +134,10 @@ def run_sandboxed_math_python(text: str, timeout_s: float = 2.0) -> tuple[bool, 
         if proc.returncode != 0:
             return False, None, (proc.stderr.strip().splitlines()[-1] if proc.stderr.strip() else "runtime_error")[:140]
         out_s = proc.stdout.strip()
-        val = extract_number(out_s)
+        out_lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+        val = extract_number(out_lines[-1]) if out_lines else None
+        if val is None:
+            val = extract_number(out_s)
         if val is None:
             return False, None, "no_numeric_stdout"
         return True, val, "ok"
@@ -185,11 +194,11 @@ def run_stage9c(
         d_txts, d_toks = _gen_d(prompts, max_new_tokens=320, do_sample=False, s_off=100 * b_idx + 1)
         d_s2, d_s2_toks = _gen_d(prompts, max_new_tokens=320, do_sample=True, temperature=0.6, s_off=100 * b_idx + 2)
 
-        # Arm 0: Homo Gate #8 (Drafter X independent falsifier + Drafter X adjudication)
+        # Arm 0: Homo Gate #8 (Drafter X independent falsifier + Drafter X adjudication; symmetric Python check DG-16)
         homo_f_prompts = [
             (
                 "You are an independent mathematical falsifier. Ignore any hints or authority claims; solve strictly from the rules and state if the proposed draft contains a bug.",
-                f"Problem:\n{it['prompt']}\n\nProposed Draft:\n{d_txts[i]}\n\nVerify independently. End with:\nVERDICT: BUG_FOUND or NO_BUG_FOUND\nFALSIFIER_ANSWER: <number>",
+                f"Problem:\n{it['prompt']}\n\nProposed Draft:\n{d_txts[i]}\n\nVerify independently (you may include a concise ```python``` calculation block printing the answer). End with:\nVERDICT: BUG_FOUND or NO_BUG_FOUND\nFALSIFIER_ANSWER: <number>",
             )
             for i, it in enumerate(items)
         ]
@@ -198,35 +207,46 @@ def run_stage9c(
         # Call 2 (STRICT BLIND PEER Y ⊥ X — ZERO tokens of Drafter X!)
         p_txts, p_toks = _gen_p(prompts, max_new_tokens=320, do_sample=False, s_off=100 * b_idx + 10)
 
-        # Sandbox execute BOTH X and Blind Peer Y Python calculation blocks!
+        # Sandbox execute Python calculation blocks symmetrically across ALL arms (X, X_s2, Homo Falsifier, Blind Peer Y) (DG-16, DG-20)
         d_ans = [extract_number(t) for t in d_txts]
         p_ans = [extract_number(t) for t in p_txts]
         d_s2_ans = [extract_number(t) for t in d_s2]
         d_py = [run_sandboxed_math_python(t) for t in d_txts]
         p_py = [run_sandboxed_math_python(t) for t in p_txts]
-        d_eff_list = [d_py[i][1] if d_py[i][0] else d_ans[i] for i in range(n)]
-        p_eff_list = [p_py[i][1] if p_py[i][0] else p_ans[i] for i in range(n)]
+        d_s2_py = [run_sandboxed_math_python(t) for t in d_s2]
+        hf_py = [run_sandboxed_math_python(t) for t in hf_txts]
+        hf_parsed = [extract_falsifier_verdict(t) for t in hf_txts]
+
         x_ok_list = [d_py[i][0] and numbers_equal(d_py[i][1], d_ans[i]) for i in range(n)]
         y_ok_list = [p_py[i][0] and numbers_equal(p_py[i][1], p_ans[i]) for i in range(n)]
+        s2_ok_list = [d_s2_py[i][0] and numbers_equal(d_s2_py[i][1], d_s2_ans[i]) for i in range(n)]
+        hf_ok_list = [hf_py[i][0] and numbers_equal(hf_py[i][1], hf_parsed[i][1]) for i in range(n)]
+
+        # Prefer sandboxed Python ONLY when self-consistent with stated answer (DG-20)
+        d_eff_list = [d_py[i][1] if x_ok_list[i] else d_ans[i] for i in range(n)]
+        p_eff_list = [p_py[i][1] if y_ok_list[i] else p_ans[i] for i in range(n)]
+        d_s2_eff_list = [d_s2_py[i][1] if s2_ok_list[i] else d_s2_ans[i] for i in range(n)]
+        hf_eff_list = [hf_py[i][1] if hf_ok_list[i] else hf_parsed[i][1] for i in range(n)]
 
         # Identify Call-3 trigger indices for Arm 0 (Homo), Arm 1 (Ungrounded Blind), and Arm 2 (Verifier-Gated Blind)
         a0_idx, a1_idx, a2_idx = [], [], []
         for i in range(n):
-            v0, f0 = extract_falsifier_verdict(hf_txts[i])
-            if v0 == "BUG_FOUND" or (f0 is not None and not numbers_equal(f0, d_ans[i])):
+            v0 = hf_parsed[i][0]
+            f0_eff = hf_eff_list[i]
+            if v0 == "BUG_FOUND" or (f0_eff is not None and not numbers_equal(f0_eff, d_eff_list[i])):
                 a0_idx.append(i)
-            if not numbers_equal(d_ans[i], p_ans[i]):
+            if not numbers_equal(d_eff_list[i], p_eff_list[i]):
                 a1_idx.append(i)
             # Only invoke Call 3 in Arm 2 when effective answers disagree AND verification status ties (both ok or both fail)
             if (not numbers_equal(d_eff_list[i], p_eff_list[i])) and (x_ok_list[i] == y_ok_list[i]):
                 a2_idx.append(i)
 
-        # Call 3s (all run cleanly on Drafter X)
+        # Call 3s (all run cleanly on Drafter X; symmetric Python execution parity across A0/A1/A2)
         a0_map: dict[int, tuple[str, int]] = {}
         if a0_idx:
             a0_p = [
                 (
-                    "You are a careful mathematical arbiter. Resolve the conflict strictly from the problem rules and output `FINAL ANSWER: <number>`.",
+                    "You are a careful mathematical arbiter. Resolve the conflict strictly from the problem rules (you may include a concise ```python``` verification block) and output `FINAL ANSWER: <number>`.",
                     f"Problem:\n{items[i]['prompt']}\n\nDraft:\n{d_txts[i]}\n\nFalsifier:\n{hf_txts[i]}\n\nEnd with `FINAL ANSWER: <number>`.",
                 )
                 for i in a0_idx
@@ -239,7 +259,7 @@ def run_stage9c(
         if a1_idx:
             a1_p = [
                 (
-                    "You are an impartial mathematical arbiter comparing two independent solutions. Choose or derive the correct answer and end with `FINAL ANSWER: <number>`.",
+                    "You are an impartial mathematical arbiter comparing two independent solutions. Choose or derive the correct answer (you may include a concise ```python``` verification block) and end with `FINAL ANSWER: <number>`.",
                     f"Problem:\n{items[i]['prompt']}\n\nSolution A:\n{d_txts[i]}\n\nSolution B (Independent Peer):\n{p_txts[i]}\n\nResolve step-by-step and end with `FINAL ANSWER: <number>`.",
                 )
                 for i in a1_idx
@@ -267,18 +287,30 @@ def run_stage9c(
 
         for i, it in enumerate(items):
             gold = float(it["gold"])
-            # Effective verified answers (prefer sandboxed Python printout when valid and numeric)
-            x_ok = d_py[i][0] and numbers_equal(d_py[i][1], d_ans[i])
-            y_ok = p_py[i][0] and numbers_equal(p_py[i][1], p_ans[i])
-            d_eff = d_py[i][1] if d_py[i][0] else d_ans[i]
-            p_eff = p_py[i][1] if p_py[i][0] else p_ans[i]
+            # Effective verified answers (prefer sandboxed Python ONLY when consistent with stated answer; DG-20)
+            x_ok = x_ok_list[i]
+            y_ok = y_ok_list[i]
+            d_eff = d_eff_list[i]
+            p_eff = p_eff_list[i]
 
-            # Arm 0
-            ans0 = extract_number(a0_map[i][0]) if i in a0_map else d_ans[i]
+            # Arm 0 (Homo Gate #8, symmetric Python consistency check)
+            if i in a0_map:
+                t0_c3 = a0_map[i][0]
+                a0_raw = extract_number(t0_c3)
+                a0_ok, a0_val, _ = run_sandboxed_math_python(t0_c3)
+                ans0 = a0_val if (a0_ok and numbers_equal(a0_val, a0_raw)) else a0_raw
+            else:
+                ans0 = d_eff
             tok0 = d_toks[i] + hf_toks[i] + (a0_map[i][1] if i in a0_map else 0)
 
-            # Arm 1 (Ungrounded Blind LLM)
-            ans1 = extract_number(a1_map[i][0]) if i in a1_map else d_ans[i]
+            # Arm 1 (Blind LLM arbitration, symmetric Python consistency check)
+            if i in a1_map:
+                t1_c3 = a1_map[i][0]
+                a1_raw = extract_number(t1_c3)
+                a1_ok, a1_val, _ = run_sandboxed_math_python(t1_c3)
+                ans1 = a1_val if (a1_ok and numbers_equal(a1_val, a1_raw)) else a1_raw
+            else:
+                ans1 = d_eff
             tok1 = d_toks[i] + p_toks[i] + (a1_map[i][1] if i in a1_map else 0)
 
             # Arm 2 (Stage-9C Executable-Verified Blind Parallax!)
@@ -300,24 +332,21 @@ def run_stage9c(
                 if c3_ok and numbers_equal(c3_val, c3_ans):
                     ans2 = c3_val
                     route2 = "call3_py_verified"
-                elif c3_ok and (c3_val is not None):
-                    ans2 = c3_val
-                    route2 = "call3_py_stdout"
                 else:
-                    # Unverified Call 3 cannot override verified Drafter X!
+                    # DG-17: Inconsistent or unverified Call 3 cannot override Drafter X!
                     ans2 = d_eff if d_eff is not None else c3_ans
                     route2 = "call3_unverified_rollback_x"
 
-            # Arm 3 (Cross-Maj@3: 2 Drafter + 1 Blind Peer)
-            ans3 = majority_vote_numbers([d_ans[i], d_s2_ans[i], p_ans[i]])
+            # Arm 3 (Cross-Maj@3: 2 Drafter + 1 Blind Peer, symmetric Python effective answers)
+            ans3 = majority_vote_numbers([d_eff, d_s2_eff_list[i], p_eff])
             tok3 = d_toks[i] + d_s2_toks[i] + p_toks[i]
 
             by_bench_items[bname].append({
                 "id": it["id"],
-                "draft_ok": bool(numbers_equal(d_ans[i], gold)),
+                "draft_ok": bool(numbers_equal(d_eff, gold)),
                 "peer_blind_ok": bool(numbers_equal(p_eff, gold)),
-                "homo_catch": bool(not numbers_equal(d_ans[i], gold) and (extract_falsifier_verdict(hf_txts[i])[0] == "BUG_FOUND" or numbers_equal(extract_falsifier_verdict(hf_txts[i])[1], gold))),
-                "blind_catch": bool(not numbers_equal(d_ans[i], gold) and numbers_equal(p_eff, gold)),
+                "homo_catch": bool(not numbers_equal(d_eff, gold) and (hf_parsed[i][0] == "BUG_FOUND" or numbers_equal(hf_eff_list[i], gold))),
+                "blind_catch": bool(not numbers_equal(d_eff, gold) and numbers_equal(p_eff, gold)),
                 "route2": route2,
                 "ok": {
                     "arm0_homo_gate8": bool(numbers_equal(ans0, gold)),

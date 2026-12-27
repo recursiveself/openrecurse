@@ -81,7 +81,7 @@ benchmark_12_energy_rsp:
   b12_consol_dwell: 40             # Endogenous Polyak/NREM averaging window (zero blind tick timers)
   b12_pivot_exit: 0.07             # Nested Radii Law: strictly inside eps_eq = 0.08
   b12_eps_eq: 0.08
-  b12_zero_phase_clock_peeking: true
+  b12_zero_phase_clock_peeking: true  # 5b consolidates endogenously (30/30) prior to fallback safety cap T_P1_MAX/E_P1_MAX
   b12b_n_seeds: 30
   b12b_dim: 12
   b12b_n_slots: 16                 # M=16 > d=12 polysemantic superposition (8 fact, 4 circ, 4 shift)

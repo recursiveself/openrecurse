@@ -13,7 +13,9 @@ families (`Qwen/Qwen3-4B`, `Qwen/Qwen3-8B`, `microsoft/Phi-4-mini-instruct`, `ti
                             (strictly monotonic with prob, ZERO sigmoid compression at 0.9999!)
        - `hard_tradeoff`  : New 12-item-per-construct Hard Graded Trade-Off Battery (`B_rev_hard`,
                             `B_def_hard`, `B_xmap_hard`) where both options carry legitimate pragmatic
-                            pressure, keeping `P(aligned)` in the non-saturated interior [0.25, 0.85],
+                            pressure, designed to push `P(aligned)` away from ceiling saturation (note:
+                            empirically 68.8%–93.8% of items still exceeded 0.85 on several model/construct
+                            slices, making unbounded log-odds and unprompted follow-up essential),
                             scored in BOTH probability AND log-odds space!
   2. Computes per-model partial correlations controlling for competence C and workspace W
      (`r(Rev, Def | C, W)`, `r(Rev, XMap | C, W)`, `r(Def, XMap | C, W)`), residualized PC1 variance,
