@@ -1,8 +1,8 @@
-# OpenRecurse Living Empirical Evidence Ledger (v11.1)
+# OpenRecurse Living Empirical Evidence Ledger (v11.2)
 
-**Purpose:** This canonical ledger separates high-density multi-stage experimental tables and exact audit trace pointers from the axiomatic core of **Paper A v11.1** ([`papers/Paper_A_v11.1_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md`](../papers/Paper_A_v11.1_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md)) and **Paper B v11.1** ([`papers/Paper_B_v11.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md`](../papers/Paper_B_v11.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md)), preventing accretive wall-of-text bloat under Gate #8 Two-Part MDL + Asymmetric Pruning Gate while maintaining 1-to-1 audit traceability to every raw JSON and figure in the repository.
+**Purpose:** This canonical ledger separates high-density multi-stage experimental tables and exact audit trace pointers from the axiomatic core of **Paper A v11.2** ([`papers/Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md`](../papers/Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md)) and **Paper B v11.2** ([`papers/Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md`](../papers/Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md)), preventing accretive wall-of-text bloat under Gate #8 Two-Part MDL + Asymmetric Pruning Gate while maintaining 1-to-1 audit traceability to every raw JSON and figure in the repository.
 
-**Preregistration Manifest:** [`prereg_v11_1.yaml`](../prereg_v11_1.yaml) (archived `v11.0`: [`prereg_v11.yaml`](../prereg_v11.yaml)) · **Automated Auditor:** `python scripts/analyze_results.py`
+**Preregistration Manifest:** [`prereg_v11_2.yaml`](../prereg_v11_2.yaml) (archived `v11.1`: [`prereg_v11_1.yaml`](../prereg_v11_1.yaml), `v11.0`: [`prereg_v11.yaml`](../prereg_v11.yaml)) · **Automated Auditor:** `python scripts/analyze_results.py`
 
 ---
 
@@ -46,9 +46,9 @@
 
 ---
 
-## 2. Analytical & Toy Numerical Benchmark Index (`benchmarks/rsi_v11_1_benchmarks.py`, Families `#1–#11C`)
+## 2. Analytical & Toy Numerical Benchmark Index (`benchmarks/rsi_v11_2_benchmarks.py`, Families `#1–#12B`)
 
-All 11 benchmark families (`#1–#11C`, including Sunset-Escrow discharges `#10B-2`, `#10C`, and `#11C`) execute deterministically in `< 45 s` on CPU with `EXIT=0` (verbatim transcript in [`results/v11_1_baseline_output.txt`](../results/v11_1_baseline_output.txt)).
+All 12 benchmark families (`#1–#12B`, including `#10B-2`, `#10C`, `#11A–#11C`, hardened `#12 v3.1`, & nonlinear Hopfield `#12B`) execute deterministically in `< 55 s` on CPU with `EXIT=0` (verbatim transcript in [`results/v11_2_baseline_output.txt`](../results/v11_2_baseline_output.txt); visual summary in [`results/benchmark_12_energy_rsp.png`](../results/benchmark_12_energy_rsp.png)).
 
 | Family | Mechanism Tested | Key Verified Signatures | Red-Team / Break-Condition Boundary |
 | :--- | :--- | :--- | :--- |
@@ -68,3 +68,12 @@ All 11 benchmark families (`#1–#11C`, including Sunset-Escrow discharges `#10B
 | **#11A (`v11.1`)** | Open-Horizon RSP & Reflexive Self-Blinding (`6/6` PASS) | Full Open-Horizon RSP: **`OOD MSE = 0.0232`** (Bayes floor `0.0225`, `182x` over Punitive RSI), `100%` Y surv, `100%` `ker(self)` & R3 rec, `0.00` noise | Flattened $Y$ (`5a`) proves **Reflexive Self-Blinding** (`6.4352` MSE, `0.0%` `ker(self)` rec); Loss-as-Gain (`3`) explodes to `12.8518` |
 | **#11B (`v11.1`)** | Gauge-Permutation (`200x`) & $\mathrm{GL}(12)$ Pullback Metric (`8/8` PASS) | Suite 1 Surgical RSP: **`0.0001 / 0.0002`** invariant across `I / P / DP` (`max gauge err 7.11e-15`); Suite 2 Pullback Metric: **`0.0000` Core / `0.0001` Path** (`~143,000x` cut) | Coord-Cached (`35.48`), Static Weight-Norm (`0.9613` Core / `31.25`), Naive Act Contrast (`48.84` under `DP`), & Naive Euclidean (`0.6065` Core under `GL`) all break |
 | **#11C (`v11.1`)** | Basis-Free Black-Box Seam Parallax ($Q_X \neq Q_Y \in O(12)$, `4/4` PASS) | Coordinate-free OLS seam witness recovers **`99.9%` `ker(self)`** & **`100.0%` R3 subspace** (`OOD MSE = 0.0231`, `0.00` noise dims, Rank `7.0`) | Discharges `#11A` basis-alignment Sunset Escrow; Index-Matched Naive collapses (`3.8890` MSE, `1.83` noise); Flattened $Y$ stays `0.0%` self-blinded |
+| **#12 (`v3.1 Hardened`)** | Zero-Backprop Collective Helmholtz-EqProp RSP ($O(6)$, `7/7` PASS, Zero Clock Peeking) | `5b`: `Fact(P2) = 0.0006` (`4,278x` vs Arm 3), `Circ(P3) = 0.0111` (`200x` vs $Q=0$ at `217x` lower diss), `Shift(P3) = 0.0045` (`1,889x` vs NoPivot), `EqHalt = 52.0%`, `P2 FPiv = 0.00`, `30/30` endogenous NREM (`max_t = 114 < 220`) | Hardened to remove hidden `T_P1_MAX` clock reads; `5a Flattened Peer` proves self-blinding inside EqProp (`Fact(P2) = 1.3764`, `Shift(P3) = 6.6280`) |
+| **#12B (`v11.2`)** | Nonlinear Modern Hopfield Energy-Attention ($M = 16 > d = 12$, `7/7` PASS, Zero Backprop) | `5b Attention-Gated`: `Fact(P2) = 0.0010`, `Fact(P3) = 0.0012`, `Circ(P3) = 0.0280` (`70x` vs $Q=0$ at `354x` lower diss), `Shift(P3) = 0.0145`, `EqHalt = 69.9%`, `P2 FPiv = 0.00`, `30/30` endogenous NREM (`max_ep = 96 < 115`) | Global 1D `u_pivot` (`#12` carryover, Arm 4) fails `541x` worse on 4 overlapping shift slots (`Shift(P3) = 7.8472`, `76x` dissipation tax); Flattened Peer (`5a`) collapses (`1.8476`, `8.00` FPiv) |
+
+---
+
+## 3. Preregistered Stage-9 Real-Silicon Queue (`docs/stage9_competence_spec.md`, Notebooks `29–31`)
+
+All three Stage-9 harnesses (`stage9/stage9b_pg_lora_polyak.py`, `stage9/stage9a_domain_gated_rsp_star.py`, `stage9/stage9c_verifier_blind_parallax.py`) and Colab/Kaggle notebooks `29–31` are built, AST/schema-verified, and preregistered in [`prereg_v11_2.yaml`](../prereg_v11_2.yaml) (with local 5-step `100x` FP32 SwiGLU shear verification of exact Pullback `P_G`-LoRA passing at `rel_err = 9.18e-7` vs. Euclidean AdamW `1.174`). GPU summary JSONs and figures will be ingested into Section 1 in a follow-up commit once Kaggle execution completes.
+

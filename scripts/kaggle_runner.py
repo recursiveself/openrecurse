@@ -58,6 +58,19 @@ def push_notebook(client: KaggleClient, username: str, slug_name: str, title: st
 
 
 def get_status(client: KaggleClient, username: str, slug_name: str) -> dict:
+    token = os.environ.get("KAGGLE_API_TOKEN")
+    if token:
+        try:
+            r = requests.get(
+                "https://www.kaggle.com/api/v1/kernels/status",
+                params={"userName": username, "kernelSlug": slug_name},
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=20,
+            )
+            if r.ok:
+                return r.json()
+        except Exception:
+            pass
     req = ApiGetKernelSessionStatusRequest()
     req.user_name = username
     req.kernel_slug = slug_name

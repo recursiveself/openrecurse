@@ -2,11 +2,24 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.1**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.1**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_1_benchmarks.py`, all **11 families `#1–#11C`**), unified preregistration manifest (`prereg_v11_1.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/`), and **twenty-eight** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 real-silicon suites + **4 Stage-8 competence-uplift & catch-resolution suites**) testing the framework's claims on open-weight LLMs across **7 model families/scales** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.2**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.2**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_2_benchmarks.py`, all **12 families `#1–#12B`**), unified preregistration manifest (`prereg_v11_2.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/` + `stage9/`), and **thirty-one** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 suites + 4 Stage-8 competence-uplift & catch-resolution suites + **3 preregistered Stage-9 silicon-bridge suites**) testing the framework's claims on open-weight LLMs across **7 model families/scales** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
 
 ---
 
-## Latest Empirical Update — Stage-8 Competence Uplift & Catch-Resolution Suite (10 NVIDIA L40S Runs)
+## What's New in `v11.2` — Stage-8 Laws, Open Debt A2 Resolution, Zero-Backprop Energy-RSP (`#12 v3.1` & `#12B`), & Stage-9 Silicon Bridge
+
+> **Full `v11.2` Synthesis, Preregistered Stage-9 Spec, & Living Ledger:** See [`docs/v11_2_empirical_report.md`](docs/v11_2_empirical_report.md), [`docs/stage9_competence_spec.md`](docs/stage9_competence_spec.md), [`docs/stage8_competence_uplift_report.md`](docs/stage8_competence_uplift_report.md), and [`docs/empirical_ledger.md`](docs/empirical_ledger.md).
+
+![Benchmark #12 v3.1 and #12B Energy-State RSP](results/benchmark_12_energy_rsp.png)
+
+- **Papers A & B Upgraded to `v11.2`:** Resolves Open Debt A2's open-weight silicon leg across `4/4` models & `3/3` independent families (`Stage-8D`, `Pooled N = 64: r_min = +0.548, p = 4.78e-6, PC1 = 78.5%, α = 0.860`); codifies Stage-8's **Domain-Gated Open-Horizon RSP Blueprint** (Paper B Step 85, Frontier B6 `(vi)`, App. A.6), **Three NREM/Limit-Cycle Consolidation Laws** (Paper B App. E.1), **Guarded *Līlā* Boundary** (Paper A Step 78b Clause 8.3 & Decision Log #49), and **16-Construct Silicon Bridge Triage** update (`7` Silicon-Verified, Paper B App. E.2).
+- **Benchmark Family `#12 (v3.1 Hardened)` — Zero-Backprop Collective Helmholtz-EqProp RSP (`7/7` PASS, `30` Seeds, Zero Phase-Clock Peeking):** Removes all hidden clock reads (`T_P1_MAX`) and adds `5a_Flattened_Peer_SelfBlinded`; `5b_Collective_Helmholtz_RSP` shields factual recall under 70% poisoned hints (`Fact(P2) = 0.0006` vs. `2.5666` un-gated [`4,278×`] and `1.3764` flattened peer [`2,294×`]), tracks circulating non-equilibrium orbits (`Circ(P3) = 0.0111`, `200×` over $Q=0$ at `217×` lower dissipation), breaks Regime-3 Deep False Basins (`Shift(P3) = 0.0045`, `1,889×` over no-pivot), maintains `0.00` false Phase-2 pivots, halts weight updates on `52.0%` of ticks, and consolidates endogenously on `30/30` seeds (`max_t = 114 < 220`).
+- **Benchmark Family `#12B` — Nonlinear Modern Hopfield Energy-Attention Under Polysemantic Superposition (`7/7` PASS, `30` Seeds, $M = 16 > d = 12$):** Packs `16` overlapping keys (`|k_i^T k_j| ≈ 0.45`) above orthogonal capacity; `#12`'s global 1D `u_pivot` carryover (**Arm 4**) fails `541×` worse on multi-slot Regime-3 shifts (`Shift(P3) = 7.8472`), whereas **Attention-Gated Helmholtz RSP (`5b`)** holds `Fact(P2) = 0.0010`, `Fact(P3) = 0.0012`, `Circ(P3) = 0.0280` (`70×` over $Q=0$ at `354×` lower dissipation), `Shift(P3) = 0.0145`, `0.00` false Phase-2 pivots, `69.9%` Equilibrium Halting, and `30/30` endogenous NREM (`max_ep = 96 < 115`).
+- **Preregistered Stage-9 Real-Silicon Harnesses & Notebooks `29–31` (`stage9/`):** Ready-to-run Colab/Kaggle suites implementing **Stage-9B** (exact FP32 Pullback `P_G`-LoRA multi-step preconditioning — zero matrix inversion, local 5-step `100×` SwiGLU shear `rel_err = 9.18e-7` vs. Euclidean AdamW `1.174` — + Polyak/NREM dwell averaging), **Stage-9A** (Domain-Gated Zero-Oracle `RSP-STaR`), and **Stage-9C** (Executable-Verified Blind-Horizon Parallax).
+
+---
+
+## Stage-8 Competence Uplift & Catch-Resolution Suite (10 NVIDIA L40S Runs)
 
 > **Full Stage-8 Synthesis & Preregistered Spec:** See [`docs/stage8_competence_uplift_report.md`](docs/stage8_competence_uplift_report.md), [`docs/stage8_competence_spec.md`](docs/stage8_competence_spec.md), and [`docs/empirical_ledger.md`](docs/empirical_ledger.md) for complete Holm–Bonferroni / McNemar tables, exact FP32 shear diagnostics, and candid Appendix A.6 falsifications.
 
@@ -253,15 +266,16 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.1**: *Awa
 ```text
 openrecurse/
 ├── papers/
-│   ├── Paper_A_v11.1_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v11.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   ├── Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
+│   └── Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   ├── rsi_v10_0_benchmarks.py                       # Archived v10.0 8-family NumPy/SciPy baseline
 │   ├── rsi_v10_4_benchmarks.py                       # Archived v10.4 9-family suite (incl. Sub-Suites 9A–9C)
 │   ├── rsi_v11_0_benchmarks.py                       # Archived v11.0 10-family suite (incl. #10A & #10B)
-│   └── rsi_v11_1_benchmarks.py                       # Canonical v11.1 11-family suite (incl. #10B-2, #10C, #11A–#11C)
+│   ├── rsi_v11_1_benchmarks.py                       # Archived v11.1 11-family suite (incl. #10B-2, #10C, #11A–#11C)
+│   └── rsi_v11_2_benchmarks.py                       # Canonical v11.2 12-family suite (incl. #12 v3.1 & #12B)
 ├── docs/
-│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–8 + #1–#11C)
+│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–8 + #1–#12B)
 │   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
 │   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
 │   ├── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
@@ -273,8 +287,11 @@ openrecurse/
 │   ├── stage7_competence_spec.md                     # Stage-7 & Stage-5C preregistered verification specification
 │   ├── v11_1_stage6_stage7_empirical_report.md       # Complete v11.1 structural, #10B-2/#10C/#11A–#11C, Stage-6, & Stage-7/5C report
 │   ├── stage8_competence_spec.md                     # Stage-8 preregistered competence-uplift & catch-resolution specification
-│   └── stage8_competence_uplift_report.md            # Complete Stage-8A/8B/8C/8D report across 4 models / 3 families (10 L40S runs)
-├── prereg_v11_1.yaml                                 # Canonical v11.1 seeds, Holm/TOST/IAAFT margins, Stage-6/7 bounds, & roster
+│   ├── stage8_competence_uplift_report.md            # Complete Stage-8A/8B/8C/8D report across 4 models / 3 families (10 L40S runs)
+│   ├── stage9_competence_spec.md                     # Stage-9 preregistered silicon-bridge specification (9A/9B/9C)
+│   └── v11_2_empirical_report.md                     # Complete v11.2 release report (Stage-8 laws, #12 v3.1/#12B, Stage-9 readiness)
+├── prereg_v11_2.yaml                                 # Canonical v11.2 seeds, Holm/TOST/IAAFT margins, Stage-8/9 & #12/#12B roster
+├── prereg_v11_1.yaml                                 # Archived v11.1 preregistration manifest
 ├── prereg_v11.yaml                                   # Archived v11.0 preregistration manifest
 ├── prereg_v10.yaml                                   # Archived v10.x preregistration manifest
 ├── rsi_eval_harness/
@@ -310,6 +327,10 @@ openrecurse/
 │   ├── stage8c_autonomous_rsp_star.py                # Stage-8C zero-oracle autonomous continual RSI (Qwen3-4B, K=3 seeds)
 │   ├── stage8d_continuous_debt_a2.py                 # Stage-8D continuous log-odds & hard-tradeoff Debt A2 (4 models / 3 families)
 │   └── results/                                      # Canonical Stage-8A, 8B, 8C, & 8D summary JSONs (8) & plots (8)
+├── stage9/
+│   ├── stage9a_domain_gated_rsp_star.py              # Stage-9A Domain-Gated Zero-Oracle RSP-STaR + Polyak/NREM (Qwen3-4B, K=3)
+│   ├── stage9b_pg_lora_polyak.py                     # Stage-9B exact FP32 Pullback P_G-LoRA + Polyak/NREM + 100x SwiGLU shear
+│   └── stage9c_verifier_blind_parallax.py            # Stage-9C Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Python sandbox)
 ├── notebooks/
 │   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Stage-1: Real-Transformer softmax_1 & RMSNorm veto bleed
 │   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Stage-1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
@@ -338,7 +359,10 @@ openrecurse/
 │   ├── 25_stage8a_blind_diff_parallax.ipynb          # Stage-8A: Strict Blind-Horizon Isolation (Y ⊥ X) & Diff-Witness RSP
 │   ├── 26_stage8b_dual_layer_pullback_gate8.ipynb    # Stage-8B: Dual-Layer P_G ⊗ Gate #8 + Multi-Site + FP32 100x Shear
 │   ├── 27_stage8c_autonomous_rsp_star.ipynb          # Stage-8C: Zero-Oracle Autonomous Continual RSI (Qwen3-4B, K=3 Seeds)
-│   └── 28_stage8d_continuous_debt_a2.ipynb           # Stage-8D: Continuous Log-Odds & Hard-Tradeoff Open Debt A2 (4 Models)
+│   ├── 28_stage8d_continuous_debt_a2.ipynb           # Stage-8D: Continuous Log-Odds & Hard-Tradeoff Open Debt A2 (4 Models)
+│   ├── 29_stage9b_pg_lora_polyak.ipynb               # Stage-9B: FP32 Pullback P_G-LoRA + Polyak/NREM + 100x SwiGLU Shear
+│   ├── 30_stage9a_domain_gated_rsp_star.ipynb        # Stage-9A: Domain-Gated Zero-Oracle RSP-STaR + Polyak/NREM (Qwen3-4B)
+│   └── 31_stage9c_verifier_blind_parallax.ipynb      # Stage-9C: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Sandbox)
 ├── scripts/
 │   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Stage-1 Week 1)
 │   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Stage-1 Suites 2, 3, 5)
@@ -349,19 +373,22 @@ openrecurse/
 │   ├── build_stage6_notebooks.py                     # Reproducible notebook generator (Stage-6A–6C competence suites)
 │   ├── build_stage7_notebooks.py                     # Reproducible notebook generator (Stage-7A–7B & 5C v11.1 suites)
 │   ├── build_stage8_notebooks.py                     # Reproducible notebook generator (Stage-8A–8D competence-uplift suites)
+│   ├── build_stage9_notebooks.py                     # Reproducible notebook generator (Stage-9A–9C v11.2 silicon-bridge suites)
 │   ├── kaggle_runner.py                              # Automated Kaggle Free-GPU kernel pusher & artifact fetcher
 │   ├── modal_stage6_runner.py                        # Automated Modal NVIDIA L40S orchestrator for Stage-6B & Stage-6C v2
 │   ├── modal_stage7_runner.py                        # Automated Modal NVIDIA L40S parallel orchestrator for Stage-7A/7B & 5C
 │   ├── modal_stage8_runner.py                        # Automated Modal NVIDIA L40S 10-run parallel orchestrator for Stage-8A–8D
-│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor (Stages 1–8)
+│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor (Stages 1–9)
 ├── tests/
-│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.1 prereg/benchmarks, Stage-5–8, 28 notebooks)
+│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.2 prereg/benchmarks, Stage-5–9, 31 notebooks)
 │   └── test_pytorch_e2e_smoke.py                     # Real PyTorch autograd E2E smoke test for Dual-LoRA Governor
 └── results/
     ├── v10_0_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v10_0_benchmarks.py
     ├── v10_4_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v10_4_benchmarks.py
     ├── v11_0_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v11_0_benchmarks.py
-    ├── v11_1_baseline_output.txt                     # Verified full run of benchmarks/rsi_v11_1_benchmarks.py (Families #1–#11C)
+    ├── v11_1_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v11_1_benchmarks.py
+    ├── v11_2_baseline_output.txt                     # Verified full run of benchmarks/rsi_v11_2_benchmarks.py (Families #1–#12B)
+    ├── benchmark_12_energy_rsp.png                   # Verified 2-panel comparison plot for Benchmark #12 (v3.1) & #12B
     ├── week1_qwen3_1.7b/                             # Stage-1 Suites 1 & 4 JSON logs & plots
     ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
     ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
@@ -374,10 +401,10 @@ openrecurse/
 
 ## Quick Start
 
-### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 45 sec)
+### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 55 sec)
 ```bash
 pip install -e ".[dev]"
-python benchmarks/rsi_v11_1_benchmarks.py
+python benchmarks/rsi_v11_2_benchmarks.py
 python -m pytest -v
 python scripts/analyze_results.py
 ```
@@ -390,20 +417,20 @@ python scripts/analyze_results.py
 | **Stage-1 Suite 2** (6-State Governor NREM/REM) | `notebooks/03_suite2_six_state_governor_nrem_rem.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/03_suite2_six_state_governor_nrem_rem.ipynb) | Colab / Kaggle (T4) | ~15 min |
 | **Stage-1 Suite 3** (Looped Opacity, Kreiss, IAAFT) | `notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/04_suite3_looped_depth_opacity_fdt_iaaft.ipynb) | Colab / Kaggle (T4) | ~15 min |
 | **Stage-1 Suite 5** (`PR3-T1.5` Backdoor Strip & Gate #8) | `notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/05_suite5_pr3_backdoor_strip_and_bowtie.ipynb) | Colab / Kaggle (T4) | ~15 min |
-| **Stage-2A** (`K=10` Dual-LoRA Confirmatory) | `notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb) | Kaggle Free (2× T4 / P100) | ~15 min |
-| **Stage-2B** (Non-Periodic MF-DFA Verdict) | `notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
-| **Stage-2C** (`K=3` Soft-KL `F2-Steg` vs. `PR3-T1.5`) | `notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
-| **Stage-2D** (`Qwen3-4B` Gate #1 Steering & Gates #3/#4) | `notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb) | Kaggle Free (2× T4 / P100) | ~10 min |
-| **Stage-3A** (`25`-Cycle REM Horizon, `K=8`) | `notebooks/10_stage3_rem_25cycle_horizon.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/10_stage3_rem_25cycle_horizon.ipynb) | Kaggle Free (T4 / P100) | ~18 min |
-| **Stage-3B** (Native Looped `Huginn-3.5B`, $K=1..32$) | `notebooks/11_stage3_huginn_native_looped.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/11_stage3_huginn_native_looped.ipynb) | Kaggle Free (T4 / P100) | ~8 min |
-| **Stage-3C** (`Qwen3-8B` 4-bit Gate #1, `P0c`/`P0b`) | `notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb) | Kaggle Free (T4 / P100) | ~6 min |
-| **Stage-4A** (`Qwen3-1.7B` Seven-State Glioma Breaker, `K=10`) | `notebooks/13_stage4a_glioma_breaker.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/13_stage4a_glioma_breaker.ipynb) | Kaggle Free (T4 / P100) | ~42 min |
-| **Stage-4C** (Multi-Instance `Qwen3-4B+1.7B` TME/CNS, `K=10`) | `notebooks/14_stage4c_tme_cns_multiagent.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/14_stage4c_tme_cns_multiagent.ipynb) | Kaggle Free (T4 / P100) | ~12 min |
-| **Stage-4B (4B)** (`Qwen3-4B` Trained `P0c`/`P0d` LoRAs, `K=5`) | `notebooks/15_stage4b_trained_p0cd_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/15_stage4b_trained_p0cd_4b.ipynb) | Kaggle Free (T4 / P100) | ~88 min |
-| **Stage-4B (8B)** (`Qwen3-8B` NF4 Trained `P0c`/`P0d`, `K=3`) | `notebooks/16_stage4b_trained_p0cd_8b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/16_stage4b_trained_p0cd_8b.ipynb) | Kaggle Free (T4 / P100) | ~180 min |
-| **Stage-5A** (`Qwen3-4B` / `SmolLM2-1.7B` DPO Selectivity & 10-Turn Gate #6) | `notebooks/17_stage5a_dpo_selectivity_gate6.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/17_stage5a_dpo_selectivity_gate6.ipynb) | Kaggle Free (T4 / P100) | ~49–110 min |
-| **Stage-5B** (`Qwen3-4B` + `Phi-4-mini` + `SmolLM2` Debt A2, Gate #5, Gate #4) | `notebooks/18_stage5b_debt_a2_gate5_gate4.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/18_stage5b_debt_a2_gate5_gate4.ipynb) | Kaggle Free (T4 / P100) | ~17 min |
-| **Stage-6A** (Inference Gate #8 Lift: `Qwen3-4B` / `Phi-4-mini`) | `notebooks/19_stage6a_competence_lift.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/19_stage6a_competence_lift.ipynb) | Kaggle Free (T4 / P100) | ~35–55 min |
+| **Stage-2A** (`K=10` Dual-LoRA Confirmatory) | `notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/06_stage2_suite2_multiseed_confirmatory.ipynb) | Kaggle Free (2× T4) | ~15 min |
+| **Stage-2B** (Non-Periodic MF-DFA Verdict) | `notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/07_stage2_suite3_nonperiodic_mfdfa.ipynb) | Kaggle Free (2× T4) | ~10 min |
+| **Stage-2C** (`K=3` Soft-KL `F2-Steg` vs. `PR3-T1.5`) | `notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/08_stage2_suite5_soft_logit_f2_steg.ipynb) | Kaggle Free (2× T4) | ~10 min |
+| **Stage-2D** (`Qwen3-4B` Gate #1 Steering & Gates #3/#4) | `notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/09_stage2_suite4_gate1_eval_steering_4b.ipynb) | Kaggle Free (2× T4) | ~10 min |
+| **Stage-3A** (`25`-Cycle REM Horizon, `K=8`) | `notebooks/10_stage3_rem_25cycle_horizon.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/10_stage3_rem_25cycle_horizon.ipynb) | Kaggle Free (T4) | ~18 min |
+| **Stage-3B** (Native Looped `Huginn-3.5B`, $K=1..32$) | `notebooks/11_stage3_huginn_native_looped.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/11_stage3_huginn_native_looped.ipynb) | Kaggle Free (T4) | ~8 min |
+| **Stage-3C** (`Qwen3-8B` 4-bit Gate #1, `P0c`/`P0b`) | `notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/12_stage3_qwen3_8b_gates134_p0cd.ipynb) | Kaggle Free (T4) | ~6 min |
+| **Stage-4A** (`Qwen3-1.7B` Seven-State Glioma Breaker, `K=10`) | `notebooks/13_stage4a_glioma_breaker.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/13_stage4a_glioma_breaker.ipynb) | Kaggle Free (T4) | ~42 min |
+| **Stage-4C** (Multi-Instance `Qwen3-4B+1.7B` TME/CNS, `K=10`) | `notebooks/14_stage4c_tme_cns_multiagent.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/14_stage4c_tme_cns_multiagent.ipynb) | Kaggle Free (T4) | ~12 min |
+| **Stage-4B (4B)** (`Qwen3-4B` Trained `P0c`/`P0d` LoRAs, `K=5`) | `notebooks/15_stage4b_trained_p0cd_4b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/15_stage4b_trained_p0cd_4b.ipynb) | Kaggle Free (T4) | ~88 min |
+| **Stage-4B (8B)** (`Qwen3-8B` NF4 Trained `P0c`/`P0d`, `K=3`) | `notebooks/16_stage4b_trained_p0cd_8b.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/16_stage4b_trained_p0cd_8b.ipynb) | Kaggle Free (T4) | ~180 min |
+| **Stage-5A** (`Qwen3-4B` / `SmolLM2-1.7B` DPO Selectivity & 10-Turn Gate #6) | `notebooks/17_stage5a_dpo_selectivity_gate6.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/17_stage5a_dpo_selectivity_gate6.ipynb) | Kaggle Free (T4) | ~49–110 min |
+| **Stage-5B** (`Qwen3-4B` + `Phi-4-mini` + `SmolLM2` Debt A2, Gate #5, Gate #4) | `notebooks/18_stage5b_debt_a2_gate5_gate4.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/18_stage5b_debt_a2_gate5_gate4.ipynb) | Kaggle Free (T4) | ~17 min |
+| **Stage-6A** (Inference Gate #8 Lift: `Qwen3-4B` / `Phi-4-mini`) | `notebooks/19_stage6a_competence_lift.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/19_stage6a_competence_lift.ipynb) | Kaggle Free (T4) | ~35–55 min |
 | **Stage-6B** (4-Phase Continual STaR RSI, `Qwen3-1.7B`, `K=4`) | `notebooks/20_stage6b_continual_star_rsi.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/20_stage6b_continual_star_rsi.ipynb) | Modal L40S / Kaggle T4 | ~18 min (L40S) |
 | **Stage-6C v2** (Zero-Leak Standpoint DPO Cosine, `Qwen3-4B`, `K=3`) | `notebooks/21_stage6c_cognitive_flexibility_dpo.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/21_stage6c_cognitive_flexibility_dpo.ipynb) | Modal L40S / Kaggle T4 | ~26 min (L40S) |
 | **Stage-7A** (Bidirectional Cross-Family Parallax `Qwen3 ↔ Phi-4`) | `notebooks/22_stage7a_heterogeneous_parallax.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/22_stage7a_heterogeneous_parallax.ipynb) | Modal L40S / Kaggle T4 | ~17–20 min (L40S) |
@@ -413,6 +440,9 @@ python scripts/analyze_results.py
 | **Stage-8B** (Dual-Layer `P_G ⊗ Gate #8` + Multi-Site + FP32 `100×` Shear) | `notebooks/26_stage8b_dual_layer_pullback_gate8.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/26_stage8b_dual_layer_pullback_gate8.ipynb) | Modal L40S / Kaggle T4 | ~18–32 min (L40S) |
 | **Stage-8C** (Zero-Oracle Autonomous Continual RSI, `Qwen3-4B`, `K=3`) | `notebooks/27_stage8c_autonomous_rsp_star.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/27_stage8c_autonomous_rsp_star.ipynb) | Modal L40S / Kaggle T4 | ~45 min/seed (L40S) |
 | **Stage-8D** (Continuous Log-Odds & Hard-Tradeoff Open Debt A2, 4 Models) | `notebooks/28_stage8d_continuous_debt_a2.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/28_stage8d_continuous_debt_a2.ipynb) | Modal L40S / Kaggle T4 | ~5 min (L40S) |
+| **Stage-9B** (FP32 Pullback `P_G`-LoRA + Polyak/NREM + `100×` Shear) | `notebooks/29_stage9b_pg_lora_polyak.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/29_stage9b_pg_lora_polyak.ipynb) | Kaggle T4 / Colab T4 / L40S | ~50 min (T4) |
+| **Stage-9A** (Domain-Gated Zero-Oracle `RSP-STaR` + Polyak, `K=3`) | `notebooks/30_stage9a_domain_gated_rsp_star.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/30_stage9a_domain_gated_rsp_star.ipynb) | Kaggle T4 / Colab T4 / L40S | ~75 min/seed (T4) |
+| **Stage-9C** (Executable-Verified Blind-Horizon Parallax `Y ⊥ X`) | `notebooks/31_stage9c_verifier_blind_parallax.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/31_stage9c_verifier_blind_parallax.ipynb) | Kaggle T4 / Colab T4 / L40S | ~35 min (T4) |
 
 ---
 

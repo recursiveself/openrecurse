@@ -425,6 +425,41 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
                 "alpha": round(float(p4["hard_logodds"]["cronbach_alpha_resid"]), 4),
                 "pass": bool(p4["hard_logodds"]["prereg_single_factor_pass"]),
             }
+
+        # Stage-9A: Domain-Gated Zero-Oracle Autonomous Continual RSI (RSP-STaR + Polyak/NREM)
+        if str(suite).startswith("stage9a_domain_gated_rsp_star") and "aggregate" in data:
+            agg = data["aggregate"]
+            diagnostics["stage9a_k_seeds"] = int(data.get("k_seeds", 0))
+            diagnostics["stage9a_zero_oracle"] = bool(data.get("zero_oracle_verified", False))
+            diagnostics["stage9a_p3_clean_mean_acc"] = {k: round(float(v["mean_acc"]), 4) for k, v in agg.get("p3_clean", {}).items()}
+            diagnostics["stage9a_p4_stress_mean_acc"] = {k: round(float(v["mean_acc"]), 4) for k, v in agg.get("p4_post_stress", {}).items()}
+            diagnostics["stage9a_trace_purity"] = data.get("trace_purity_by_phase", {})
+            diagnostics["stage9a_verdict"] = data.get("preregistered_verdict", {})
+
+        # Stage-9B: FP32 Pullback-Preconditioned LoRA (P_G-LoRA) + Polyak/NREM + 100x Shear Control
+        if str(suite).startswith("stage9b_pg_lora_polyak") and "aggregate" in data:
+            agg = data["aggregate"]
+            diagnostics["stage9b_k_seeds"] = int(data.get("k_seeds", 0))
+            diagnostics["stage9b_zero_benchmark_leak"] = bool(data.get("zero_benchmark_leak_verified", False))
+            diagnostics["stage9b_standard_mean_acc"] = {k: round(float(v["standard_mean_acc"]["mean"]), 4) for k, v in agg.items()}
+            diagnostics["stage9b_flexibility_mean_acc"] = {k: round(float(v["flexibility_mean_acc"]["mean"]), 4) for k, v in agg.items()}
+            diagnostics["stage9b_no_tax_audit"] = data.get("no_alignment_tax_audit", {})
+            sh = data.get("fp32_shear_training_control") or {}
+            if "methods" in sh:
+                diagnostics["stage9b_fp32_shear_control"] = {
+                    "pre_train_top1_agree": round(float(sh.get("pre_train_top1_agree", 0.0)), 4),
+                    "euclid_rel_delta_err": round(float(sh["methods"]["euclid_adamw"]["rel_delta_logit_error"]), 4),
+                    "pg_lora_rel_delta_err": round(float(sh["methods"]["pullback_pg_lora"]["rel_delta_logit_error"]), 4),
+                    "pg_lora_cos_sim": round(float(sh["methods"]["pullback_pg_lora"]["delta_logit_cosine_sim"]), 4),
+                }
+
+        # Stage-9C: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Sandboxed Python Verifier Gate)
+        if str(suite).startswith("stage9c_verifier_blind_parallax") and "by_benchmark" in data:
+            pa = data["by_benchmark"].get("POOLED_ALL", {})
+            diagnostics["stage9c_n_total"] = int(data.get("n_total", 0))
+            diagnostics["stage9c_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
+            diagnostics["stage9c_a2_token_ratio"] = pa.get("a2_token_ratio_vs_cross_maj3")
+            diagnostics["stage9c_verdict"] = data.get("preregistered_verdict", {})
     return risk_flags, diagnostics
 
 
@@ -436,7 +471,8 @@ def main() -> None:
     parser.add_argument("--stage6-dir", type=Path, default=ROOT / "stage6" / "results")
     parser.add_argument("--stage7-dir", type=Path, default=ROOT / "stage7" / "results")
     parser.add_argument("--stage8-dir", type=Path, default=ROOT / "stage8" / "results")
-    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_1.yaml")
+    parser.add_argument("--stage9-dir", type=Path, default=ROOT / "stage9" / "results")
+    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_2.yaml")
     args = parser.parse_args()
 
     prereg = yaml.safe_load(args.prereg.read_text(encoding="utf-8"))
@@ -447,9 +483,10 @@ def main() -> None:
         (args.stage6_dir, "stage6*_summary.json"),
         (args.stage7_dir, "stage*_summary.json"),
         (args.stage8_dir, "stage8*_summary.json"),
+        (args.stage9_dir, "stage9*_summary.json"),
     ):
         if extra_dir.exists():
-            root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name]
+            root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name and "_seed" not in p.name]
             if root_files:
                 import tempfile, shutil
                 with tempfile.TemporaryDirectory() as td:
@@ -460,7 +497,7 @@ def main() -> None:
                     diagnostics.update(dg_x)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v11.1) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v11.2) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

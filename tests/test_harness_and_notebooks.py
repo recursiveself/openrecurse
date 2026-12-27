@@ -171,7 +171,7 @@ def test_risk_register_evaluator():
 
 def test_all_notebooks_valid_schema_and_python_syntax():
     nb_files = sorted((ROOT / "notebooks").glob("*.ipynb"))
-    assert len(nb_files) >= 28
+    assert len(nb_files) >= 31
     for path in nb_files:
         nb = nbformat.read(path, as_version=4)
         nbformat.validate(nb)
@@ -257,9 +257,9 @@ def test_v11_prereg_benchmarks_and_stage5_integrity():
         payload = json.loads(raw)
         assert payload.get("canary_check_passed") is True
 
-    # 5. Upgraded v11.1 manuscripts exist
-    assert (ROOT / "papers" / "Paper_A_v11.1_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
-    assert (ROOT / "papers" / "Paper_B_v11.1_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+    # 5. Upgraded v11.2 manuscripts exist
+    assert (ROOT / "papers" / "Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
 
 
 def test_stage6_competence_suite_integrity():
@@ -413,6 +413,47 @@ def test_stage8_competence_suite_integrity():
     assert seen_8b >= 3
     assert seen_8c is True
     assert seen_8d is True
+
+
+def test_v11_2_benchmarks_and_stage9_integrity():
+    # 1. prereg_v11_2.yaml valid & compatible with Risk Register evaluator
+    prereg112 = yaml.safe_load((ROOT / "prereg_v11_2.yaml").read_text(encoding="utf-8"))
+    assert str(prereg112.get("framework_version")) == "v11.2"
+    assert evaluate_risk_register({}, prereg112) == []
+
+    # 2. v11.2 canonical 12-family CPU benchmark suite defines #12 (v3.1) and #12B
+    b112 = ROOT / "benchmarks" / "rsi_v11_2_benchmarks.py"
+    assert b112.exists()
+    out112 = ROOT / "results" / "v11_2_baseline_output.txt"
+    assert out112.exists()
+    assert (ROOT / "results" / "benchmark_12_energy_rsp.png").exists()
+    out_txt = out112.read_text(encoding="utf-8")
+    assert "All 7/7 #12 (v3.1) assertions passed" in out_txt
+    assert "All 7/7 #12B Nonlinear Hopfield Energy-Attention assertions passed" in out_txt
+    tree112 = ast.parse(b112.read_text(encoding="utf-8"), filename=str(b112))
+    fn112 = {n.name for n in ast.walk(tree112) if isinstance(n, ast.FunctionDef)}
+    for req in (
+        "run_benchmark_helmholtz_eqprop_12",
+        "run_benchmark_hopfield_attention_12b",
+    ):
+        assert req in fn112, f"Missing v11.2 benchmark function: {req}"
+
+    # 3. Stage-9 scripts & notebook builder parse cleanly and expose main()
+    stage9_scripts = [
+        ROOT / "stage9" / "stage9a_domain_gated_rsp_star.py",
+        ROOT / "stage9" / "stage9b_pg_lora_polyak.py",
+        ROOT / "stage9" / "stage9c_verifier_blind_parallax.py",
+        ROOT / "scripts" / "build_stage9_notebooks.py",
+    ]
+    for p in stage9_scripts:
+        assert p.exists(), f"Missing Stage-9 script: {p}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 4. Stage-9 spec & v11.2 release report exist
+    assert (ROOT / "docs" / "stage9_competence_spec.md").exists()
+    assert (ROOT / "docs" / "v11_2_empirical_report.md").exists()
+
 
 
 
