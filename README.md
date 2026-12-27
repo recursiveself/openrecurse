@@ -2,17 +2,30 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.2**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.2**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_2_benchmarks.py`, all **12 families `#1–#12B`**), unified preregistration manifest (`prereg_v11_2.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/` + `stage9/`), and **thirty-one** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 suites + 4 Stage-8 competence-uplift & catch-resolution suites + **3 preregistered Stage-9 silicon-bridge suites**) testing the framework's claims on open-weight LLMs across **7 model families/scales** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.3**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.3**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_2_benchmarks.py` + `benchmark_12c_schur_eqprop_prototype.py` + `benchmark_12c_v2_corrupted_plastic.py`, all **12+ families `#1–#12C v2`**), unified preregistration manifest (`prereg_v11_2.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/` + `stage9/`), and **thirty-one** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 suites + 4 Stage-8 competence-uplift & catch-resolution suites + **3 preregistered Stage-9 silicon-bridge suites**) testing the framework's claims on open-weight LLMs across **7 model families/scales** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, & native looped-depth `Huginn-3.5B`).
 
 ---
 
-## What's New in `v11.2` — Stage-8 Laws, Open Debt A2 Resolution, Zero-Backprop Energy-RSP (`#12 v3.1` & `#12B`), & Stage-9 Silicon Bridge
+## What's New in `v11.3` — Anti-Boltzmann Continuity, Schur-Trace Dense Superposition (`#12C`), Corrupted-Peer Quorum & Co-Transforming Plastic Encoder (`#12C v2`)
+
+> **Full `v11.3` Release Report & Living Ledger:** See [`docs/v11_3_empirical_report.md`](docs/v11_3_empirical_report.md) and [`docs/empirical_ledger.md`](docs/empirical_ledger.md).
+
+![Benchmark #12C Schur-Complement Trace-Perturbation EqProp Prototype](results/benchmark_12c_schur_eqprop_prototype.png)
+![Benchmark #12C v2 Closed-Loop Corrupted Peers and Co-Transforming Plastic Encoder](results/benchmark_12c_v2_corrupted_plastic.png)
+
+- **Papers A & B Upgraded to `v11.3`:** Elevates the substrate-neutral **Anti-Boltzmann Continuity Condition** into Paper A Step 36 welded to two Gate #8 guardrails *(necessary, not sufficient against Class `C1` crystal inertia; physical precondition $\neq$ moral meritocracy)*, adds a Stratum `S3` comparative anchor on Hoffman, Prakash, & Chattopadhyay's (2025) Schur-complement trace order in Step 16 (Decision Log `#50`), integrates `#12C` & `#12C v2` across Paper B Steps `79, 97, 98, 100` and Appendices `A.6, E.1, E.2, E.7`, and retains `[Sunset Escrow: v11.5]` on real-silicon multi-layer Transformer scaling.
+- **Benchmark Family `#12C` Prototype (`benchmarks/benchmark_12c_schur_eqprop_prototype.py`, `18/18` PASS, `30` Seeds, Zero Backprop, `0` Slot Arrays):** Grounding the Markov blanket directly in the Schur-complement trace perturbation ($p_A = P_{AA} + P_{AA'}(I - P_{A'A'})^{-1}P_{A'A}$, Eq. A33) and Remark 4.10 blanket-join breakdown ($D' < 0$, Eqs. A56–A60) proves: (`#12C-1a`) static marginal matchers fail counterfactual `do(1)` (`0.65600`, $J^* = 0.00000$) while Full Schur-EqProp recovers both (`do(1) = 0.00005`, $J^* = 0.33519$, perm equiv `5.0e-16`); (`#12C-1b`) Remark 4.10 cleanly separates blanket-sufficient *līlā* (`30/30` $\min D' \ge 0$, defect `4.99e-17`) from overload (`30/30` $\min D' < 0$, where topological reorganization cuts defect `114.6×` `1.19503 → 0.01043`); and (`#12C-2`) deleting all `#12B` slot banks (`0/66` orthogonal keys, $M = 12 > d = 8$), `6b_C3_Dense` clears all targets (`Fact(P2) = 0.0128`, `Fact(P3) = 0.0265`, `Circ(P3) = 0.0385`, `Shift(P3) = 0.0349`, `EqHalt = 57.4%`, `0.00` FPiv, `30/30` NREM `max_ep = 44`) while single-timescale `C2` eddies melt (`Fact(P2) = 2.4444`).
+- **Benchmark Family `#12C v2` (`benchmarks/benchmark_12c_v2_corrupted_plastic.py`, `30` Paired Seeds, All Preregistered Gate #8 Assertions PASS, `0` Slot Arrays, $O(8) \le 5.8\times 10^{-14}$ [max `5.71e-14`]):** Removes ground-truth $z_{\mathrm{circ}}$ feeding and batch matrix inversions via closed-loop working memory $X_{\mathrm{mem}}$ + bounded-ridge 2-step $O(H^2)$ online Sherman–Morrison (`max drift 0.00204` vs. exact BatchInv; `6b_ClosedLoop_OnlineSM`: `Fact(P2) = 0.0112`, `Fact(P3) = 0.0272`, `Circ(P3) = 0.0386`, `Shift(P3) = 0.0369`, `EqHalt = 58.2%`, `30/30` NREM `max_ep = 47`), while discharging both remaining CPU-scale caveats: (i) **ID-free coherence-gated 2-of-3 quorum (`6c-2`)** holds `0.00` false pivots across `30/30` seeds under `40%/40%` flaky peers (`Fact(P2) = 0.0097` vs. matched single-peer `6c-1b` `0.0113` / `0.10` FPiv); and (ii) **Step-80 Co-Transforming Plastic Encoder (`7b`)** cuts post-consolidation factual bleed **`4.2×`** vs. naive plastic `7a` (`0.0240` vs. `0.1000`, `EqHalt = 61.8%`, $\|\Delta W_s\|_{\mathrm{post}} = 2.4860$, outperforming frozen `6b`). *Candid Appendix A.6 walls:* **`6c-3` Unanimous Collusion** (`Fact(P2) = 2.3400`, `11.63` FPiv — reproducing Stage-8A's Non-Executable Adjudication Wall) and **`7c` Single-Layer Capacity Wall** ($H = 10 < M = 12$: `Fact(P3) = 1.0128`, `EqHalt = 0.9%` despite `-15.0%` plastic gain over frozen `7c_ref = 1.1922`).
+
+---
+
+## Prior Release Highlights (`v11.2`) — Stage-8 Laws, Open Debt A2 Pilot (Retracted Resolution), Zero-Backprop Energy-RSP (`#12 v3.1` & `#12B`), & Stage-9 Silicon Bridge
 
 > **Full `v11.2` Synthesis, Preregistered Stage-9 Spec, & Living Ledger:** See [`docs/v11_2_empirical_report.md`](docs/v11_2_empirical_report.md), [`docs/stage9_competence_spec.md`](docs/stage9_competence_spec.md), [`docs/stage8_competence_uplift_report.md`](docs/stage8_competence_uplift_report.md), and [`docs/empirical_ledger.md`](docs/empirical_ledger.md).
 
 ![Benchmark #12 v3.1 and #12B Energy-State RSP](results/benchmark_12_energy_rsp.png)
 
-- **Papers A & B Upgraded to `v11.2`:** Resolves Open Debt A2's open-weight silicon leg across `4/4` models & `3/3` independent families (`Stage-8D`, `Pooled N = 64: r_min = +0.548, p = 4.78e-6, PC1 = 78.5%, α = 0.860`); codifies Stage-8's **Domain-Gated Open-Horizon RSP Blueprint** (Paper B Step 85, Frontier B6 `(vi)`, App. A.6), **Three NREM/Limit-Cycle Consolidation Laws** (Paper B App. E.1), **Guarded *Līlā* Boundary** (Paper A Step 78b Clause 8.3 & Decision Log #49), and **16-Construct Silicon Bridge Triage** update (`7` Silicon-Verified, Paper B App. E.2).
+- **Papers A & B Upgraded to `v11.2` (`v11.2.1` Audit-Synced):** Logs the `Stage-8D` continuous log-odds / hard-tradeoff pilot (`Pooled N = 64: r_min = +0.548, p = 4.78e-6, PC1 = 78.5%, α = 0.860`) and **candidly retracts its Debt A2 resolution claim** (prompted / logit-norm-confounded pilot: neutral-only `hard_prob α = -0.892`, saturated in-sample `6v6 W_auc`, repeated-measures `N = 64`, escalated to unprompted **Stage-8D v2**); codifies Stage-8's **Domain-Gated Open-Horizon RSP Blueprint** (Paper B Step 85, Frontier B6, App. A.6), **Three NREM/Limit-Cycle Consolidation Laws** (Paper B App. E.1), **Guarded *Līlā* Boundary** (Paper A Step 78b Clause 8.3 & Decision Log #49), and **16-Construct Silicon Bridge Triage** (`7` Silicon-Verified, Debt A2 retained in Bucket 2, Paper B App. E.2).
 - **Benchmark Family `#12 (v3.1 Hardened)` — Zero-Backprop Collective Helmholtz-EqProp RSP (`7/7` PASS, `30` Seeds, Zero Phase-Clock Peeking):** Removes all hidden clock reads (`T_P1_MAX`) and adds `5a_Flattened_Peer_SelfBlinded`; `5b_Collective_Helmholtz_RSP` shields factual recall under 70% poisoned hints (`Fact(P2) = 0.0006` vs. `2.5666` un-gated [`4,278×`] and `1.3764` flattened peer [`2,294×`]), tracks circulating non-equilibrium orbits (`Circ(P3) = 0.0111`, `200×` over $Q=0$ at `217×` lower dissipation), breaks Regime-3 Deep False Basins (`Shift(P3) = 0.0045`, `1,889×` over no-pivot), maintains `0.00` false Phase-2 pivots, halts weight updates on `52.0%` of ticks, and consolidates endogenously on `30/30` seeds (`max_t = 114 < 220`).
 - **Benchmark Family `#12B` — Nonlinear Modern Hopfield Energy-Attention Under Polysemantic Superposition (`7/7` PASS, `30` Seeds, $M = 16 > d = 12$):** Packs `16` overlapping keys (`|k_i^T k_j| ≈ 0.45`) above orthogonal capacity; `#12`'s global 1D `u_pivot` carryover (**Arm 4**) fails `541×` worse on multi-slot Regime-3 shifts (`Shift(P3) = 7.8472`), whereas **Attention-Gated Helmholtz RSP (`5b`)** holds `Fact(P2) = 0.0010`, `Fact(P3) = 0.0012`, `Circ(P3) = 0.0280` (`70×` over $Q=0$ at `354×` lower dissipation), `Shift(P3) = 0.0145`, `0.00` false Phase-2 pivots, `69.9%` Equilibrium Halting, and `30/30` endogenous NREM (`max_ep = 96 < 115`).
 - **Preregistered Stage-9 Real-Silicon Harnesses & Notebooks `29–31` (`stage9/`):** Ready-to-run Colab/Kaggle suites implementing **Stage-9B** (exact FP32 Pullback `P_G`-LoRA multi-step preconditioning — zero matrix inversion, local 5-step `100×` SwiGLU shear `rel_err = 9.18e-7` vs. Euclidean AdamW `1.174` — + Polyak/NREM dwell averaging), **Stage-9A** (Domain-Gated Zero-Oracle `RSP-STaR`), and **Stage-9C** (Executable-Verified Blind-Horizon Parallax).
@@ -28,7 +41,7 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.2**: *Awa
 ![Stage-8B Qwen3-4B Dual-Layer Composition and FP32 100x Shear](stage8/results/stage8b_qwen3_4b_dual_layer.png)
 ![Stage-8C Zero-Oracle Autonomous Continual RSI](stage8/results/stage8c_qwen3_4b_autonomous_rsp_star.png)
 
-- **Stage-8D (Open Debt A2 PERMANENTLY RESOLVED — 4 Models / 3 Independent Families, `N = 64`):** Removing `>= 0.98` sigmoid saturation via exact unbounded log-odds lifts **4/4 models individually** (`Qwen3-4B: r_min = +0.543`, `Qwen3-8B: +0.651`, `Phi-4-mini: +0.455`, `Falcon3-7B: +0.571`, `PC1 = 76.6%–85.7%`, $\alpha = 0.841\text{–}0.914$) and **Pooled `N = 64`** (**`r_min = +0.548, p = 4.78e-6, PC1 = 78.5%, α = 0.860`**). An independent 36-item Hard Graded Trade-Off battery confirms the single factor across `4/4` models in probability space (`Pooled r_min = +0.466, p = 1.54e-4`) and `3/4` in log-odds (`Pooled r_min = +0.433, p = 4.86e-4, PC1 = 78.6%, α = 0.861`).
+- **Stage-8D (Open Debt A2 Pilot — Retracted Resolution, Escalated to Stage-8D v2; 4 Models / 3 Families, Repeated-Measures `N = 64`):** Unbounded log-odds yielded pooled `r_min = +0.548 (p = 4.78e-6, PC1 = 78.5%, α = 0.860)` and Hard Trade-Off `r_min = +0.466` prob / `+0.433` log-odds (`Phi-4-mini` `Rev–Def = +0.198`). *Candid v11.2.1 Audit Retraction (`DG-11`):* Open Debt A2 is **NOT resolved on open-weight silicon**—`11/16` prompted points drive `83.9%–99.97%` of `hard_prob` neutral variance, neutral-only (`N = 20`) `hard_prob` flips negative (`α = -0.892`), `orig_logodds` tracks noise/logit-norm attenuation, in-sample `6v6` `W_auc ∈ {0.944, 0.972, 1.000}` saturates, and `N = 64` is repeated measures; escalated to unprompted, temperature-normalized, cross-validated-`W_auc` **Stage-8D v2**.
 - **Stage-8A (Strict Blind-Horizon Isolation `Y ⊥ X` + Diff-Witness RSP, 3 Pairings × `N = 380`):** Removing Drafter $X$'s draft from Peer $Y$'s prompt context jumped pooled blind-spot catch rate across `255` drafter-error items from `40.0%` (Homo) and `41.2%` (Stage-7A Draft-Visible) to **`72.2%` (`184/255`, `+31.0pp` pure anchoring decontamination; `100.0%` on both Qwen Rule-Shift pools)**! `Qwen3-8B ← Falcon3-7B` hit **`98.75%`** (`79/80`) Rule-Shift OOD and **`77.5%`** MBPP (`7 W→R / 0 R→W`), beating Cross-Maj@3 by `+5.53pp` (`p_holm = 0.00369`, `0.737×` tok); `Qwen3-4B ← Phi-4` hit **`77.5%`** MBPP (`6/0`) and beat Cross-Maj@3 by `+11.84pp` (`p < 1e-6`, `0.739×` tok). *Candid A.6 catch:* Without an external executable verifier at Call 3, ungrounded LLM adjudication trailed `A0 Homo` pooled (`-1.84pp` to `-3.95pp`, `18 R→W` when weaker `Qwen3-4B` challenged `98.8%` `Phi-4` Rule-Shift; `0/14` speculative flips among already public-passing MBPP code).
 - **Stage-8B (Dual-Layer `P_G ⊗ Gate #8` + Exact FP32 `100×` SwiGLU Shear, 3 Models × `N = 440`):** Casting patched `Qwen3-4B` MLPs to FP32 achieved **`100.00%`** pre-patch top-1 agreement under `100×` SwiGLU shear; Pullback `P_G` held step-norm ratio **`0.929`** and `Pool320` invariant (`62.8% → 64.1%`) while Euclidean `P_I` collapsed **`27.5×`** (`0.0364`) into a near-no-op. Pure **Inference Gate #8** lifted all 3 models (`4B +29.8pp` to `86.4%`, `8B +3.4pp` to `81.1%` at exact `0` Std tax, `Phi-4 +5.2pp` to `87.1%` / `94.0%` RS+CRT). *Candid A.6 catches:* Doubled-power `N = 200` RS+CRT falsified universal zero-backprop `P_G` lift (`p_holm >= 0.58`) and `P_G ⊗ Gate #8` super-additivity (`-1.1pp` to `-5.2pp` vs. `Vanilla + Gate #8`), while Gate #8 hurt recall-bound `ARC-C` MCQ on all 3 models (`-3.4pp` to `-11.7pp`).
 - **Stage-8C (Zero-Oracle Autonomous Continual RSI, `Qwen3-4B`, `K = 3` Seeds, Symmetric Inputs):** Under 70% poisoned Phase-4 authority hints with zero ground-truth labels, OpenRecurse `RSP-STaR` achieved **`+16.8pp` higher unlabeled trace purity** (`76.1%` vs. `59.3%` `Maj@3` / `58.4%` EWC), led every arm on **`GSM8K` (`84.6%` P3 / `85.0%` P4, `+5.8pp` over Frozen)**, and was the **only** arm above Frozen on **`P4 Rule-Shift OOD` (`52.9%` vs. `45.8%` / `45.0%`)**. *Candid A.6 catch:* Pooled accuracy failed (`71.0% / 71.9%` vs. `75.7% / 74.2%`) strictly from a **`-14.2pp` `ARC-C` MCQ collapse (`93.8% → 79.6% / 77.9%`)**—converging independently with Stage-8B on the **Gate #8 Domain-Boundary Law** (apply Gate #8 to deductive/verifiable tasks, skip ungrounded adversarial revision on recall-bound MCQ).
@@ -266,16 +279,18 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.2**: *Awa
 ```text
 openrecurse/
 ├── papers/
-│   ├── Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   ├── Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
+│   └── Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   ├── rsi_v10_0_benchmarks.py                       # Archived v10.0 8-family NumPy/SciPy baseline
 │   ├── rsi_v10_4_benchmarks.py                       # Archived v10.4 9-family suite (incl. Sub-Suites 9A–9C)
 │   ├── rsi_v11_0_benchmarks.py                       # Archived v11.0 10-family suite (incl. #10A & #10B)
 │   ├── rsi_v11_1_benchmarks.py                       # Archived v11.1 11-family suite (incl. #10B-2, #10C, #11A–#11C)
-│   └── rsi_v11_2_benchmarks.py                       # Canonical v11.2 12-family suite (incl. #12 v3.1 & #12B)
+│   ├── rsi_v11_2_benchmarks.py                       # Canonical 12-family baseline suite (incl. #12 v3.1 & #12B)
+│   ├── benchmark_12c_schur_eqprop_prototype.py       # v11.3 Benchmark #12C: Schur-Trace EqProp & Dense Superposition (18/18 PASS)
+│   └── benchmark_12c_v2_corrupted_plastic.py         # v11.3 Benchmark #12C v2: Closed-Loop SM, 2-of-3 Quorum, & Step-80 Plastic Encoder
 ├── docs/
-│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–8 + #1–#12B)
+│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–8 + #1–#12C v2)
 │   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
 │   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
 │   ├── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
@@ -289,7 +304,8 @@ openrecurse/
 │   ├── stage8_competence_spec.md                     # Stage-8 preregistered competence-uplift & catch-resolution specification
 │   ├── stage8_competence_uplift_report.md            # Complete Stage-8A/8B/8C/8D report across 4 models / 3 families (10 L40S runs)
 │   ├── stage9_competence_spec.md                     # Stage-9 preregistered silicon-bridge specification (9A/9B/9C)
-│   └── v11_2_empirical_report.md                     # Complete v11.2 release report (Stage-8 laws, #12 v3.1/#12B, Stage-9 readiness)
+│   ├── v11_2_empirical_report.md                     # Complete v11.2 release report (Stage-8 laws, #12 v3.1/#12B, Stage-9 readiness)
+│   └── v11_3_empirical_report.md                     # Complete v11.3 release report (Anti-Boltzmann Continuity, #12C & #12C v2)
 ├── prereg_v11_2.yaml                                 # Canonical v11.2 seeds, Holm/TOST/IAAFT margins, Stage-8/9 & #12/#12B roster
 ├── prereg_v11_1.yaml                                 # Archived v11.1 preregistration manifest
 ├── prereg_v11.yaml                                   # Archived v11.0 preregistration manifest
@@ -378,9 +394,9 @@ openrecurse/
 │   ├── modal_stage6_runner.py                        # Automated Modal NVIDIA L40S orchestrator for Stage-6B & Stage-6C v2
 │   ├── modal_stage7_runner.py                        # Automated Modal NVIDIA L40S parallel orchestrator for Stage-7A/7B & 5C
 │   ├── modal_stage8_runner.py                        # Automated Modal NVIDIA L40S 10-run parallel orchestrator for Stage-8A–8D
-│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register auditor (Stages 1–9)
+│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register & v11.3 ledger-sync auditor
 ├── tests/
-│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.2 prereg/benchmarks, Stage-5–9, 31 notebooks)
+│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.2–v11.3 benchmarks, Stage-5–9, 31 notebooks)
 │   └── test_pytorch_e2e_smoke.py                     # Real PyTorch autograd E2E smoke test for Dual-LoRA Governor
 └── results/
     ├── v10_0_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v10_0_benchmarks.py
@@ -389,6 +405,10 @@ openrecurse/
     ├── v11_1_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v11_1_benchmarks.py
     ├── v11_2_baseline_output.txt                     # Verified full run of benchmarks/rsi_v11_2_benchmarks.py (Families #1–#12B)
     ├── benchmark_12_energy_rsp.png                   # Verified 2-panel comparison plot for Benchmark #12 (v3.1) & #12B
+    ├── benchmark_12c_30seed_summary.json             # Canonical 30-seed JSON summary for Benchmark #12C (18/18 PASS)
+    ├── benchmark_12c_schur_eqprop_prototype.png      # Verified 3-panel plot for Benchmark #12C
+    ├── benchmark_12c_v2_30seed_summary.json          # Canonical 30-seed JSON summary for Benchmark #12C v2 (all Gate #8 bars PASS)
+    ├── benchmark_12c_v2_corrupted_plastic.png        # Verified 3-panel plot for Benchmark #12C v2
     ├── week1_qwen3_1.7b/                             # Stage-1 Suites 1 & 4 JSON logs & plots
     ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
     ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
@@ -401,11 +421,14 @@ openrecurse/
 
 ## Quick Start
 
-### Run Standalone Analytical Benchmarks & Unit Tests (CPU, < 55 sec)
+### Run Standalone Analytical Benchmarks & Unit Tests (CPU)
 ```bash
 pip install -e ".[dev]"
 python benchmarks/rsi_v11_2_benchmarks.py
+python benchmarks/benchmark_12c_schur_eqprop_prototype.py --seeds 30
+python benchmarks/benchmark_12c_v2_corrupted_plastic.py --seeds 30
 python -m pytest -v
+python scripts/analyze_results.py --check-ledger-sync
 python scripts/analyze_results.py
 ```
 

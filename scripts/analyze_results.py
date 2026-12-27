@@ -467,11 +467,30 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
             diagnostics["stage9c_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
             diagnostics["stage9c_a2_token_ratio"] = pa.get("a2_token_ratio_vs_cross_maj3")
             diagnostics["stage9c_verdict"] = data.get("preregistered_verdict", {})
+        # Benchmark #12C & #12C v2: Dense Schur-Trace Superposition & Co-Transforming Plastic Encoder
+        if data.get("benchmark") == "benchmark_12c_schur_eqprop_prototype" and "subsuite_12c_2_dense_superposition" in data:
+            s2 = data["subsuite_12c_2_dense_superposition"]
+            diagnostics["benchmark_12c_n_seeds"] = int(data.get("n_seeds", 0))
+            diagnostics["benchmark_12c_6b_fact_p2"] = round(float(s2["6b_C3_Dense_Schur_EqProp_RSP"]["fact_p2"]), 4)
+            diagnostics["benchmark_12c_6b_fact_p3"] = round(float(s2["6b_C3_Dense_Schur_EqProp_RSP"]["fact_p3"]), 4)
+            diagnostics["benchmark_12c_n_slot_arrays"] = int(s2["diagnostics"]["n_slot_arrays_in_agent"])
+
+        if data.get("benchmark") == "benchmark_12c_v2_corrupted_plastic" and "section3_subsuite_12c_3_plastic_encoder_and_bottleneck" in data:
+            s1 = data["section1_realism_tighteners"]
+            s2 = data["section2_subsuite_12c_2b_corrupted_peers"]
+            s3 = data["section3_subsuite_12c_3_plastic_encoder_and_bottleneck"]
+            diagnostics["benchmark_12c_v2_n_seeds"] = int(data.get("n_seeds", 0))
+            diagnostics["benchmark_12c_v2_6b_online_sm_fact_p2"] = round(float(s1["6b_ClosedLoop_OnlineSM"]["fact_p2"]), 4)
+            diagnostics["benchmark_12c_v2_6c2_quorum_false_piv"] = round(float(s2["6c-2_Quorum_2of3"]["false_piv"]), 4)
+            diagnostics["benchmark_12c_v2_6c3_collusion_fact_p2"] = round(float(s2["6c-3_Unanimous_Collusion"]["fact_p2"]), 4)
+            diagnostics["benchmark_12c_v2_7b_cotrans_fact_p3"] = round(float(s3["7b_CoTransform_Plastic_Encoder"]["fact_p3"]), 4)
+            diagnostics["benchmark_12c_v2_7b_dw_slow_post"] = round(float(s3["7b_CoTransform_Plastic_Encoder"]["dw_enc_slow_post"]), 4)
+            diagnostics["benchmark_12c_v2_7c_strict_supercapacity_cleared"] = bool(s3["diagnostics"]["7c_strict_supercapacity_cleared"])
     return risk_flags, diagnostics
 
 
 def check_ledger_sync(root: Path) -> list[str]:
-    """Pure-stdlib drift checker verifying docs/empirical_ledger.md against canonical Stage-6/8 JSON summaries."""
+    """Pure-stdlib drift checker verifying docs/empirical_ledger.md & v11.3 files against canonical JSON summaries."""
     errors: list[str] = []
     ledger_path = root / "docs" / "empirical_ledger.md"
     if not ledger_path.exists():
@@ -517,7 +536,7 @@ def check_ledger_sync(root: Path) -> list[str]:
     if pooled_ratios and f"{max(pooled_ratios):.2f}x" not in ledger:
         errors.append(f"Stage-8A pooled max token ratio `{max(pooled_ratios):.2f}x` missing from docs/empirical_ledger.md")
 
-    # 3. Stage-8B/8C/8D JSON presence & retracted Stage-8D claim absence (DG-11)
+    # 3. Stage-8B/8C/8D JSON presence & retracted Stage-8D claim absence across ledger, README, and v11.3 papers (DG-11)
     for rel in (
         "stage8/results/stage8b_qwen3_4b_summary.json",
         "stage8/results/stage8b_qwen3_8b_summary.json",
@@ -528,8 +547,25 @@ def check_ledger_sync(root: Path) -> list[str]:
         if not (root / rel).exists():
             errors.append(f"Missing JSON: {rel}")
 
-    if "PERMANENTLY RESOLVES OPEN DEBT A2" in ledger or "PERMANENTLY RESOLVED" in ledger:
-        errors.append("Retracted phrase (`PERMANENTLY RESOLVES OPEN DEBT A2` / `PERMANENTLY RESOLVED`) still present in docs/empirical_ledger.md")
+    retracted_phrases = (
+        "PERMANENTLY RESOLVES OPEN DEBT A2",
+        "PERMANENTLY RESOLVED",
+        "Resolves Open Debt A2's open-weight silicon leg",
+    )
+    for rel_doc in (
+        "docs/empirical_ledger.md",
+        "README.md",
+        "papers/Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md",
+        "papers/Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md",
+    ):
+        dp = root / rel_doc
+        if not dp.exists():
+            errors.append(f"Missing v11.3 release doc: {rel_doc}")
+            continue
+        txt = dp.read_text(encoding="utf-8")
+        for phrase in retracted_phrases:
+            if phrase in txt:
+                errors.append(f"Retracted phrase `{phrase}` still present in {rel_doc}")
 
     # 4. Stage-9A key parity against Stage-8C JSON (DG-15)
     s8c_p = root / "stage8/results/stage8c_qwen3_4b_summary.json"
@@ -539,6 +575,27 @@ def check_ledger_sync(root: Path) -> list[str]:
         p4_key = p4_keys[-1]
         if p4_key not in s9a_p.read_text(encoding="utf-8"):
             errors.append(f"stage9a missing Stage-8C phase key `{p4_key}`")
+
+    # 5. Benchmark #12C & #12C v2 canonical JSON sync (v11.3)
+    b12c_p = root / "results/benchmark_12c_30seed_summary.json"
+    b12cv2_p = root / "results/benchmark_12c_v2_30seed_summary.json"
+    if not b12c_p.exists():
+        errors.append("Missing JSON: results/benchmark_12c_30seed_summary.json")
+    else:
+        d12c = json.loads(b12c_p.read_text(encoding="utf-8"))
+        f6b = f"{d12c['subsuite_12c_2_dense_superposition']['6b_C3_Dense_Schur_EqProp_RSP']['fact_p2']:.4f}"
+        if f"Fact(P2)={f6b}" not in ledger:
+            errors.append(f"#12C 6b Fact(P2)={f6b} missing from docs/empirical_ledger.md")
+    if not b12cv2_p.exists():
+        errors.append("Missing JSON: results/benchmark_12c_v2_30seed_summary.json")
+    else:
+        d12cv2 = json.loads(b12cv2_p.read_text(encoding="utf-8"))
+        q_p2 = f"{d12cv2['section2_subsuite_12c_2b_corrupted_peers']['6c-2_Quorum_2of3']['fact_p2']:.4f}"
+        c_p2 = f"{d12cv2['section2_subsuite_12c_2b_corrupted_peers']['6c-3_Unanimous_Collusion']['fact_p2']:.4f}"
+        b7_ws = f"{d12cv2['section3_subsuite_12c_3_plastic_encoder_and_bottleneck']['7b_CoTransform_Plastic_Encoder']['dw_enc_slow_post']:.4f}"
+        for needle in (f"Fact(P2)={q_p2}", f"Fact(P2)={c_p2}", f"‖ΔW_s‖_post={b7_ws}"):
+            if needle not in ledger:
+                errors.append(f"#12C v2 metric `{needle}` missing from docs/empirical_ledger.md")
 
     return errors
 
@@ -563,7 +620,7 @@ def main() -> None:
             for e in errs:
                 print(f"  - {e}")
             sys.exit(1)
-        print("PASS: docs/empirical_ledger.md synced with Stage-6A, Stage-8A–8D JSONs, and Stage-9A P4 key.")
+        print("PASS: docs/empirical_ledger.md, README.md, & v11.3 papers synced with Stage-6A, Stage-8A–8D, Stage-9A, & #12C/#12C v2 JSONs.")
         return
 
     if yaml is None or evaluate_risk_register is None:
@@ -591,7 +648,7 @@ def main() -> None:
                     diagnostics.update(dg_x)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v11.2) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v11.3) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

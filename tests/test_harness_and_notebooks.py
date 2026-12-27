@@ -257,9 +257,9 @@ def test_v11_prereg_benchmarks_and_stage5_integrity():
         payload = json.loads(raw)
         assert payload.get("canary_check_passed") is True
 
-    # 5. Upgraded v11.2 manuscripts exist
-    assert (ROOT / "papers" / "Paper_A_v11.2_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
-    assert (ROOT / "papers" / "Paper_B_v11.2_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+    # 5. Upgraded v11.3 manuscripts exist
+    assert (ROOT / "papers" / "Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
 
 
 def test_stage6_competence_suite_integrity():
@@ -453,6 +453,54 @@ def test_v11_2_benchmarks_and_stage9_integrity():
     # 4. Stage-9 spec & v11.2 release report exist
     assert (ROOT / "docs" / "stage9_competence_spec.md").exists()
     assert (ROOT / "docs" / "v11_2_empirical_report.md").exists()
+
+
+def test_v11_3_benchmarks_and_release_integrity():
+    import json
+    from scripts.analyze_results import check_ledger_sync
+
+    # 1. #12C & #12C v2 scripts parse cleanly and expose main()
+    for rel in (
+        "benchmarks/benchmark_12c_schur_eqprop_prototype.py",
+        "benchmarks/benchmark_12c_v2_corrupted_plastic.py",
+    ):
+        p = ROOT / rel
+        assert p.exists(), f"Missing v11.3 benchmark script: {rel}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 2. Canonical 30-seed #12C and #12C v2 JSONs & plots exist and satisfy Gate #8 invariants
+    j12c_p = ROOT / "results" / "benchmark_12c_30seed_summary.json"
+    j12cv2_p = ROOT / "results" / "benchmark_12c_v2_30seed_summary.json"
+    assert j12c_p.exists() and j12cv2_p.exists()
+    assert (ROOT / "results" / "benchmark_12c_schur_eqprop_prototype.png").exists()
+    assert (ROOT / "results" / "benchmark_12c_v2_corrupted_plastic.png").exists()
+    assert (ROOT / "docs" / "v11_3_empirical_report.md").exists()
+
+    d12c = json.loads(j12c_p.read_text(encoding="utf-8"))
+    assert d12c["n_seeds"] == 30
+    assert d12c["subsuite_12c_2_dense_superposition"]["diagnostics"]["n_slot_arrays_in_agent"] == 0
+    assert d12c["subsuite_12c_2_dense_superposition"]["diagnostics"]["max_orth_key_pairs_of_66"] == 0
+    assert d12c["subsuite_12c_2_dense_superposition"]["6b_C3_Dense_Schur_EqProp_RSP"]["fact_p2"] < 0.05
+
+    d12cv2 = json.loads(j12cv2_p.read_text(encoding="utf-8"))
+    assert d12cv2["n_seeds"] == 30
+    s1 = d12cv2["section1_realism_tighteners"]
+    s2 = d12cv2["section2_subsuite_12c_2b_corrupted_peers"]
+    s3 = d12cv2["section3_subsuite_12c_3_plastic_encoder_and_bottleneck"]
+    assert s1["diagnostics"]["n_slot_arrays_in_agent"] == 0
+    assert s1["diagnostics"]["o8_equiv_err_6b_online_sm"] <= 5.8e-14
+    assert s2["diagnostics"]["o8_equiv_err_6c2_quorum"] <= 5.8e-14
+    assert s3["diagnostics"]["o8_equiv_err_7b_cotrans"] <= 5.8e-14
+    assert s2["6c-2_Quorum_2of3"]["false_piv"] == 0.0
+    assert s2["6c-3_Unanimous_Collusion"]["fact_p2"] > 1.0
+    assert s3["7b_CoTransform_Plastic_Encoder"]["dw_enc_slow_post"] > 0.05
+    assert s3["7b_CoTransform_Plastic_Encoder"]["fact_p3"] < 0.05
+    assert s3["diagnostics"]["7c_strict_supercapacity_cleared"] is False
+
+    # 3. Cross-file ledger, README, & v11.3 paper sync gate passes with zero drift
+    assert check_ledger_sync(ROOT) == []
+
 
 
 
