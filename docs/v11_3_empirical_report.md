@@ -81,4 +81,4 @@ python scripts/analyze_results.py --check-ledger-sync
 python -m pytest -v
 ```
 
-Discharging `DG-01` (clean-peer) and frozen-encoder caveats at CPU scale does **not** exit Step 100's `[Sunset Escrow: v11.5]`: multi-layer/Transformer-scale real-silicon verification of dense Schur-EqProp, Stage-9 real-silicon runs (`9A/9B/9C`), and unprompted `Stage-8D v2` remain explicitly open.
+Discharging `DG-01` (clean-peer) and frozen-encoder caveats at CPU scale does **not** exit Step 100's `[Sunset Escrow: v11.5]`: while the **Stage-9 (`9A/9B/9C v2`) and unprompted Stage-8D v2** real-silicon wave is now completed and integrated (see [`docs/stage9_real_silicon_report.md`](stage9_real_silicon_report.md) and [`docs/empirical_ledger.md`](empirical_ledger.md) §1), multi-layer/Transformer-scale real-silicon dense Schur-EqProp scaling, interventional trained-basin Debt A2 testing, bilateral covariant SwiGLU preconditioning, and `N >= 48–64` / continuous REM-anchor de-jittering remain explicitly open.

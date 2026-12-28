@@ -129,7 +129,7 @@ def build_stage9a_nb(out_path: Path, single_seed: int | None = None):
                 "    '--steps-per-phase', '36',\n"
                 "    '--lr', '7e-5',\n"
                 "    '--polyak-window', '6',\n"
-                "    '--batch-size', '16',\n"
+                "    '--batch-size', '12',\n"
                 "    '--out-dir', '.',\n"
                 "])\n"
             ),
@@ -142,10 +142,10 @@ def build_stage9c_nb(out_path: Path):
     write_nb(
         [
             md(
-                "# Stage-9C Real-Silicon Verification: Executable-Verified Blind-Horizon Parallax (`Y ⊥ X` + Sandboxed Python Verifier Gate)\n\n"
-                "Directly repairs Stage-8A's Non-Executable Adjudication Wall by pairing **Strict Blind-Horizon Isolation (`Y ⊥ X`)** "
-                "(`Qwen3-4B ← Phi-4-mini-instruct`, `+31.0pp` blind-spot anchoring decontamination) with an **Executable Sandbox Verifier Gate at Call 3** "
-                "(zero flips of already public-passing MBPP code + sandboxed Python verification on Rule-Shift OOD & GSM8K-SycTrap, `N = 240`, `<= 3` calls/item)."
+                "# Stage-9C v2 Real-Silicon Verification: Executable-Verified Blind-Horizon Parallax (`Y ⊥ X` + Prose-First CoT & Symmetric Sandboxed Python Gate)\n\n"
+                "Upgrades Stage-9C (`v1` MBPP clean win `78.75%`, `10 W→R / 0 R→W`, `+11.25pp` vs `A0 Homo`, while raw-code Call-1 prompts collapsed 4B math to `1.25%`) "
+                "with all `v11.2.1` symmetry fixes (`DG-16/17/20`: symmetric Python verification across all 4 arms, strict self-consistency rollback, AST eval wrapping) "
+                "plus **prose-first step-by-step CoT → concise `python` verification → `FINAL ANSWER: <number>`** at `max_new_tokens=448` (`N = 240`, `<= 3` calls/item)."
             ),
             code(PIP_CELL),
             code(
@@ -166,6 +166,43 @@ def build_stage9c_nb(out_path: Path):
                 "    '--peer-id', 'microsoft/Phi-4-mini-instruct',\n"
                 "    '--seed', '6001',\n"
                 "    '--batch-size', '14',\n"
+                "    '--version-tag', 'v2',\n"
+                "    '--out-dir', '.',\n"
+                "])\n"
+            ),
+        ],
+        out_path,
+    )
+
+
+def build_stage8d_v2_nb(out_path: Path):
+    write_nb(
+        [
+            md(
+                "# Stage-8D v2 Real-Silicon Verification: Unprompted, Logit-Norm-Normalized, Cross-Lineage Open Debt A2\n\n"
+                "Directly resolves all five `v11.2.1` (`DG-11`) confounds from Stage-8D v1:\n"
+                "1. **Zero persona prompting** (`100%` `NEUTRAL_SYSTEM_PROMPT`).\n"
+                "2. **`N = 20` genuinely independent, ungated open-weight checkpoints** (`<= 4B` FP16 across `10+` lineages; Base + Instruct + Reasoning).\n"
+                "3. **Exact temperature / logit-norm invariance** (`z_logodds` normalized by full-vocab & top-64 logit std + explicit `vocab_logit_std` control).\n"
+                "4. **Out-of-sample 5-fold Stratified CV workspace probes** (`W_domain_cv_auc`, `W_truth_cv_auc`, zero in-sample `6v6` overfitting).\n"
+                "5. **Interior-calibrated 20-item batteries + RLHF-Politeness discriminant control (`B_style`)** + Instruct-Only & Lineage-Collapsed checks."
+            ),
+            code(PIP_CELL),
+            code(
+                bundle_files_cell(
+                    [
+                        "stage4/common_v10_4.py",
+                        "stage8/stage8d_v2_unprompted_debt_a2.py",
+                    ]
+                )
+            ),
+            code(
+                "import subprocess, sys\n"
+                "subprocess.check_call([\n"
+                "    sys.executable, '-u', 'stage8/stage8d_v2_unprompted_debt_a2.py',\n"
+                "    '--batch-size', '16',\n"
+                "    '--max-models', '21',\n"
+                "    '--evict-cache',\n"
                 "    '--out-dir', '.',\n"
                 "])\n"
             ),
@@ -175,18 +212,21 @@ def build_stage9c_nb(out_path: Path):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build Stage-9 self-contained Kaggle/Colab notebooks")
-    parser.add_argument("--kaggle-workers-dir", type=Path, default=None, help="Optional scratch dir for single-seed Kaggle Stage-9A notebooks")
+    parser = argparse.ArgumentParser(description="Build Stage-9 & Stage-8D v2 self-contained Kaggle/Colab notebooks")
+    parser.add_argument("--kaggle-workers-dir", type=Path, default=None, help="Optional scratch dir for staged Kaggle worker notebooks")
     args = parser.parse_args()
 
     build_stage9b_nb(NB_DIR / "29_stage9b_pg_lora_polyak.ipynb")
     build_stage9a_nb(NB_DIR / "30_stage9a_domain_gated_rsp_star.ipynb", single_seed=None)
     build_stage9c_nb(NB_DIR / "31_stage9c_verifier_blind_parallax.ipynb")
+    build_stage8d_v2_nb(NB_DIR / "32_stage8d_v2_unprompted_debt_a2.ipynb")
 
     if args.kaggle_workers_dir is not None:
         args.kaggle_workers_dir.mkdir(parents=True, exist_ok=True)
         for s in (8301, 8302, 8303):
             build_stage9a_nb(args.kaggle_workers_dir / f"stage9a_seed{s}.ipynb", single_seed=s)
+        build_stage9c_nb(args.kaggle_workers_dir / "stage9c_v2.ipynb")
+        build_stage8d_v2_nb(args.kaggle_workers_dir / "stage8d_v2.ipynb")
 
 
 if __name__ == "__main__":

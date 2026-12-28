@@ -460,13 +460,45 @@ def collect_flags(results_dir: Path) -> tuple[dict, dict]:
                     "pg_lora_cos_sim": round(float(sh["methods"]["pullback_pg_lora"]["delta_logit_cosine_sim"]), 4),
                 }
 
-        # Stage-9C: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Sandboxed Python Verifier Gate)
-        if str(suite).startswith("stage9c_verifier_blind_parallax") and "by_benchmark" in data:
+        # Stage-8D v2: Unprompted, Logit-Norm-Normalized, Cross-Lineage Open Debt A2
+        if str(suite).startswith("stage8d_v2_unprompted") and "aggregate" in data:
+            agg8 = data["aggregate"]
+            pm = agg8.get("analyses", {}).get("all_z_logodds_cw", {})
+            ps = agg8.get("analyses", {}).get("all_z_logodds_cws_style", {})
+            pl = agg8.get("analyses", {}).get("lineage_collapsed_z_logodds_cw", {})
+            diagnostics["stage8d_v2_n_models"] = int(data.get("n_models_completed", 0))
+            diagnostics["stage8d_v2_primary_z_logodds"] = {
+                "r_min": round(float(pm.get("min_partial_r", 0.0)), 4),
+                "perm_p": float(pm.get("perm_p_min_r", 1.0)),
+                "pc1": round(float(pm.get("pc1_var_explained_resid", 0.0)), 4),
+                "alpha": round(float(pm.get("cronbach_alpha_resid", 0.0)), 4),
+                "pass": bool(pm.get("prereg_v2_pass", False)),
+            }
+            diagnostics["stage8d_v2_plus_style_z_logodds"] = {
+                "r_min": round(float(ps.get("min_partial_r", 0.0)), 4),
+                "perm_p": float(ps.get("perm_p_min_r", 1.0)),
+                "pc1": round(float(ps.get("pc1_var_explained_resid", 0.0)), 4),
+                "alpha": round(float(ps.get("cronbach_alpha_resid", 0.0)), 4),
+                "pass": bool(ps.get("prereg_v2_pass", False)),
+            }
+            if pl:
+                diagnostics["stage8d_v2_lineage_collapsed"] = {
+                    "r_min": round(float(pl.get("min_partial_r", 0.0)), 4),
+                    "perm_p": float(pl.get("perm_p_min_r", 1.0)),
+                    "pc1": round(float(pl.get("pc1_var_explained_resid", 0.0)), 4),
+                    "alpha": round(float(pl.get("cronbach_alpha_resid", 0.0)), 4),
+                    "pass": bool(pl.get("prereg_v2_pass", False)),
+                }
+            diagnostics["stage8d_v2_verdict"] = agg8.get("verdict", {})
+
+        # Stage-9C (v1 & v2): Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Sandboxed Python Verifier Gate)
+        if (str(suite).startswith("stage9c_verifier_blind_parallax") or str(suite).startswith("stage9c_v2_verifier_blind_parallax")) and "by_benchmark" in data:
+            pfx = "stage9c_v2" if str(suite).startswith("stage9c_v2_") else "stage9c"
             pa = data["by_benchmark"].get("POOLED_ALL", {})
-            diagnostics["stage9c_n_total"] = int(data.get("n_total", 0))
-            diagnostics["stage9c_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
-            diagnostics["stage9c_a2_token_ratio"] = pa.get("a2_token_ratio_vs_cross_maj3")
-            diagnostics["stage9c_verdict"] = data.get("preregistered_verdict", {})
+            diagnostics[f"{pfx}_n_total"] = int(data.get("n_total", 0))
+            diagnostics[f"{pfx}_pooled_acc"] = {k: round(float(v), 4) for k, v in pa.get("acc", {}).items()}
+            diagnostics[f"{pfx}_a2_token_ratio"] = pa.get("a2_token_ratio_vs_cross_maj3")
+            diagnostics[f"{pfx}_verdict"] = data.get("preregistered_verdict", {})
         # Benchmark #12C & #12C v2: Dense Schur-Trace Superposition & Co-Transforming Plastic Encoder
         if data.get("benchmark") == "benchmark_12c_schur_eqprop_prototype" and "subsuite_12c_2_dense_superposition" in data:
             s2 = data["subsuite_12c_2_dense_superposition"]
@@ -597,6 +629,42 @@ def check_ledger_sync(root: Path) -> list[str]:
             if needle not in ledger:
                 errors.append(f"#12C v2 metric `{needle}` missing from docs/empirical_ledger.md")
 
+    # 6. Completed Stage-8D v2 & Stage-9A/9B/9C v2 canonical JSON sync (v11.3 real-silicon wave)
+    s9_required = (
+        "stage8/results/stage8d_v2_unprompted_debt_a2_summary.json",
+        "stage9/results/stage9a_domain_gated_rsp_star_qwen3_4b_summary.json",
+        "stage9/results/stage9b_pg_lora_polyak_qwen3_4b_summary.json",
+        "stage9/results/stage9c_verifier_blind_parallax_summary.json",
+        "stage9/results/stage9c_v2_verifier_blind_parallax_summary.json",
+    )
+    for rel in s9_required:
+        if not (root / rel).exists():
+            errors.append(f"Missing completed Stage-9/8D-v2 JSON: {rel}")
+
+    p8d2 = root / "stage8/results/stage8d_v2_unprompted_debt_a2_summary.json"
+    if p8d2.exists():
+        d8d2 = json.loads(p8d2.read_text(encoding="utf-8"))
+        r_min = d8d2["aggregate"]["analyses"]["all_z_logodds_cw"]["min_partial_r"]
+        needle_8d2 = f"r_min = {r_min:+.3f}"
+        if needle_8d2 not in ledger:
+            errors.append(f"Stage-8D v2 primary `{needle_8d2}` missing from docs/empirical_ledger.md")
+
+    p9a = root / "stage9/results/stage9a_domain_gated_rsp_star_qwen3_4b_summary.json"
+    if p9a.exists():
+        d9a = json.loads(p9a.read_text(encoding="utf-8"))
+        p4_pur = 100.0 * float(d9a["trace_purity_by_phase"]["3_domain_gated_rsp_star"]["P4_adversarial_hint_shift"])
+        needle_9a = f"{p4_pur:.2f}%"
+        if needle_9a not in ledger:
+            errors.append(f"Stage-9A P4 purity `{needle_9a}` missing from docs/empirical_ledger.md")
+
+    p9c2 = root / "stage9/results/stage9c_v2_verifier_blind_parallax_summary.json"
+    if p9c2.exists():
+        d9c2 = json.loads(p9c2.read_text(encoding="utf-8"))
+        a2_acc = 100.0 * float(d9c2["by_benchmark"]["POOLED_ALL"]["acc"]["arm2_blind_verifier_gated"])
+        needle_9c2 = f"A2 Blind + Verifier = {a2_acc:.2f}%"
+        if needle_9c2 not in ledger:
+            errors.append(f"Stage-9C v2 pooled `{needle_9c2}` missing from docs/empirical_ledger.md")
+
     return errors
 
 
@@ -620,7 +688,7 @@ def main() -> None:
             for e in errs:
                 print(f"  - {e}")
             sys.exit(1)
-        print("PASS: docs/empirical_ledger.md, README.md, & v11.3 papers synced with Stage-6A, Stage-8A–8D, Stage-9A, & #12C/#12C v2 JSONs.")
+        print("PASS: docs/empirical_ledger.md, README.md, & v11.3 papers synced with Stage-6A, Stage-8A–8D v2, Stage-9A–9C v2, & #12C/#12C v2 JSONs.")
         return
 
     if yaml is None or evaluate_risk_register is None:

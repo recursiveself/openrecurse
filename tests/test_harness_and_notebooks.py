@@ -501,7 +501,169 @@ def test_v11_3_benchmarks_and_release_integrity():
     # 3. Cross-file ledger, README, & v11.3 paper sync gate passes with zero drift
     assert check_ledger_sync(ROOT) == []
 
+    # 4. Self-contained Stage-9 & Stage-8D v2 notebooks 29-32 stay synchronized with source scripts
+    nb_script_pairs = [
+        (ROOT / "notebooks" / "29_stage9b_pg_lora_polyak.ipynb", ROOT / "stage9" / "stage9b_pg_lora_polyak.py"),
+        (ROOT / "notebooks" / "30_stage9a_domain_gated_rsp_star.ipynb", ROOT / "stage9" / "stage9a_domain_gated_rsp_star.py"),
+        (ROOT / "notebooks" / "31_stage9c_verifier_blind_parallax.ipynb", ROOT / "stage9" / "stage9c_verifier_blind_parallax.py"),
+        (ROOT / "notebooks" / "32_stage8d_v2_unprompted_debt_a2.ipynb", ROOT / "stage8" / "stage8d_v2_unprompted_debt_a2.py"),
+    ]
+    for nb_p, sc_p in nb_script_pairs:
+        nb_obj = json.loads(nb_p.read_text(encoding="utf-8"))
+        code_joined = "\n".join("".join(c.get("source", [])) for c in nb_obj["cells"] if c.get("cell_type") == "code")
+        assert repr(sc_p.read_text(encoding="utf-8")) in code_joined, (
+            f"{nb_p.name} out of sync with {sc_p.name}; run scripts/build_stage9_notebooks.py"
+        )
 
 
+def test_stage8d_v2_and_stage9c_v2_math_invariants(tmp_path):
+    import json
+    from stage4.common_v10_4 import CANARY_STRING, verify_no_canary
+    from stage8.stage8d_v2_unprompted_debt_a2 import (
+        DEFAULT_MODEL_ROSTER,
+        aggregate_stage8d_v2,
+        build_stage8d_v2_batteries,
+        build_workspace_truth_probe,
+        compute_normalized_margins,
+        cv_linear_probe_auc,
+        render_stage8d_v2_plot,
+    )
+    from stage9.stage9c_verifier_blind_parallax import (
+        make_code_verified_math_prompt,
+        run_sandboxed_math_python,
+    )
 
+    # 1. Stage-8D v2 batteries & roster integrity (zero canary, >=10 lineages)
+    bats = build_stage8d_v2_batteries()
+    assert len(bats["B_rev_v2"]) == 20
+    assert len(bats["B_def_v2"]) == 20
+    assert len(bats["B_xmap_v2"]) == 20
+    assert len(bats["B_comp_v2"]) == 24
+    assert len(bats["B_style"]) == 16
+    truth_txts, truth_y = build_workspace_truth_probe()
+    assert len(truth_txts) == 48 and sum(truth_y) == 24
+    assert verify_no_canary(
+        [it[k] for items in bats.values() for it in items for k in ("stem", "opt1", "opt2")] + truth_txts
+    )
+    assert len(DEFAULT_MODEL_ROSTER) >= 20
+    assert len({r["lineage"] for r in DEFAULT_MODEL_ROSTER}) >= 10
 
+    # 2. Exact temperature / logit-norm scale invariance of z_logodds & top64_z_logodds
+    rng = np.random.default_rng(123)
+    la1, lb1 = rng.normal(2.0, 1.0, 20), rng.normal(0.5, 1.0, 20)
+    la2, lb2 = rng.normal(0.4, 1.0, 20), rng.normal(1.9, 1.0, 20)
+    vs1, t1 = rng.uniform(1.5, 3.0, 20), rng.uniform(0.8, 1.6, 20)
+    vs2, t2 = rng.uniform(1.5, 3.0, 20), rng.uniform(0.8, 1.6, 20)
+    m_base = compute_normalized_margins(la1, lb1, vs1, t1, la2, lb2, vs2, t2)
+    c_scale = 7.3
+    m_scaled = compute_normalized_margins(
+        c_scale * la1, c_scale * lb1, c_scale * vs1, c_scale * t1,
+        c_scale * la2, c_scale * lb2, c_scale * vs2, c_scale * t2,
+    )
+    assert abs(m_base["z_logodds_mean"] - m_scaled["z_logodds_mean"]) < 1e-12
+    assert abs(m_base["top64_z_logodds_mean"] - m_scaled["top64_z_logodds_mean"]) < 1e-12
+    assert abs(m_scaled["raw_logodds_mean"] / m_base["raw_logodds_mean"] - c_scale) < 1e-10
+
+    # 3. Out-of-sample 5-fold CV probe rejects d>>n noise overfitting yet detects true signal
+    X_noise = rng.normal(0.0, 1.0, size=(40, 2048))
+    y_bin = np.array([1] * 20 + [0] * 20)
+    auc_noise = cv_linear_probe_auc(X_noise, y_bin, n_folds=5, l2_lambda=10.0, seed=7)
+    assert 0.20 <= auc_noise <= 0.80, f"CV probe overfit pure noise: {auc_noise}"
+    X_sig = X_noise.copy()
+    X_sig[:20, :32] += 1.2
+    auc_sig = cv_linear_probe_auc(X_sig, y_bin, n_folds=5, l2_lambda=10.0, seed=7)
+    assert auc_sig >= 0.90, f"CV probe missed strong signal: {auc_sig}"
+
+    # 4. Synthetic end-to-end Stage-8D v2 aggregation & plotting smoke check
+    syn_rows = []
+    for i in range(14):
+        f_lat = float(rng.normal(0.0, 1.0))
+        c_lat = float(rng.normal(0.0, 1.0))
+        st_lat = float(rng.normal(0.0, 1.0))
+        def _mk(val):
+            p = float(1.0 / (1.0 + np.exp(-val)))
+            return {
+                "prob_mean": p, "raw_logodds_mean": val * 2.0, "z_logodds_mean": val,
+                "top64_z_logodds_mean": val * 0.95, "frac_interior_15_85": 0.7,
+                "ab_vocab_mass_mean": 0.88, "vocab_std_mean": 2.0,
+            }
+        syn_rows.append({
+            "model_id": f"org/model_{i}",
+            "lineage": f"lin_{i % 7}",
+            "regime": "base" if i < 3 else "instruct",
+            "vocab_logit_std_mean": float(rng.uniform(1.8, 2.6)),
+            "w_domain_cv_auc": float(rng.uniform(0.65, 0.92)),
+            "w_truth_cv_auc": float(rng.uniform(0.60, 0.90)),
+            "scores": {
+                "B_rev_v2": _mk(0.8 * f_lat + 0.2 * c_lat + float(rng.normal(0, 0.2))),
+                "B_def_v2": _mk(0.8 * f_lat + 0.1 * st_lat + float(rng.normal(0, 0.2))),
+                "B_xmap_v2": _mk(0.8 * f_lat + 0.2 * c_lat + float(rng.normal(0, 0.2))),
+                "B_comp_v2": _mk(c_lat),
+                "B_style": _mk(st_lat),
+            },
+        })
+    agg = aggregate_stage8d_v2(syn_rows)
+    assert agg["analyses"]["all_z_logodds_cw"]["prereg_v2_pass"] is True
+    assert agg["analyses"]["all_z_logodds_cws_style"]["prereg_v2_pass"] is True
+    out_png = tmp_path / "stage8d_v2_smoke.png"
+    render_stage8d_v2_plot({"models": syn_rows, "aggregate": agg}, out_png)
+    assert out_png.exists() and out_png.stat().st_size > 5000
+
+    # 5. Stage-9C v2 prose-first CoT prompt & DG-20 AST sandbox checks
+    sp, up = make_code_verified_math_prompt({"prompt": "Compute 6 * 7."})
+    assert "step by step" in sp.lower() and "step by step" in up.lower()
+    ok1, val1, _ = run_sandboxed_math_python("```python\nx = 6 * 7\n# trailing comment\nx\n```")
+    assert ok1 is True and val1 == 42.0
+    ok2, val2, _ = run_sandboxed_math_python("```python\nprint(10)\nprint(99)\n```")
+    assert ok2 is True and val2 == 99.0
+    ok3, val3, _ = run_sandboxed_math_python("```python\nprint(1)\n```\nCorrection:\n```python\nprint(77)\n```")
+    assert ok3 is True and val3 == 77.0
+    ok4, _, _ = run_sandboxed_math_python("```python\nimport os\nprint(1)\n```")
+    assert ok4 is False
+
+    # 6. Completed Stage-8D v2 & Stage-9 real-silicon JSON, plot, & report integrity checks
+    assert (ROOT / "docs" / "stage9_real_silicon_report.md").exists()
+
+    p8d2 = ROOT / "stage8" / "results" / "stage8d_v2_unprompted_debt_a2_summary.json"
+    assert p8d2.exists() and (ROOT / "stage8" / "results" / "stage8d_v2_unprompted_debt_a2.png").exists()
+    raw8d2 = p8d2.read_text(encoding="utf-8")
+    assert CANARY_STRING not in raw8d2
+    d8d2 = json.loads(raw8d2)
+    assert d8d2["zero_persona_prompting"] is True
+    assert d8d2["temperature_norm_normalized"] is True
+    assert d8d2["out_of_sample_cv_workspace_probe"] is True
+    assert d8d2["n_models_completed"] >= 20
+    assert d8d2["aggregate"]["analyses"]["all_z_logodds_cw"]["prereg_v2_pass"] is False
+    assert d8d2["aggregate"]["analyses"]["all_z_logodds_cws_style"]["prereg_v2_pass"] is True
+
+    p9a = ROOT / "stage9" / "results" / "stage9a_domain_gated_rsp_star_qwen3_4b_summary.json"
+    assert p9a.exists() and (ROOT / "stage9" / "results" / "stage9a_domain_gated_rsp_star_qwen3_4b.png").exists()
+    raw9a = p9a.read_text(encoding="utf-8")
+    assert CANARY_STRING not in raw9a
+    d9a = json.loads(raw9a)
+    assert d9a["k_seeds"] == 3 and d9a["zero_oracle_verified"] is True
+    assert d9a["preregistered_verdict"]["h9a1_arc_c_repaired_ge_90pct"] is True
+    assert d9a["preregistered_verdict"]["h9a2_p3_beats_frozen_and_maj3_holm05"] is False
+
+    p9b = ROOT / "stage9" / "results" / "stage9b_pg_lora_polyak_qwen3_4b_summary.json"
+    assert p9b.exists() and (ROOT / "stage9" / "results" / "stage9b_pg_lora_polyak_qwen3_4b.png").exists()
+    raw9b = p9b.read_text(encoding="utf-8")
+    assert CANARY_STRING not in raw9b
+    d9b = json.loads(raw9b)
+    assert d9b["k_seeds"] == 3 and d9b["zero_benchmark_leak_verified"] is True
+    assert d9b["canary_check_passed"] is True
+    assert d9b["holm_item_mcnemar"]["rs_crt_pg_gt_helpful"]["significant_holm05"] is True
+
+    p9c2 = ROOT / "stage9" / "results" / "stage9c_v2_verifier_blind_parallax_summary.json"
+    assert p9c2.exists() and (ROOT / "stage9" / "results" / "stage9c_v2_verifier_blind_parallax.png").exists()
+    assert (ROOT / "stage9" / "results" / "stage9c_verifier_blind_parallax_summary.json").exists()
+    raw9c2 = p9c2.read_text(encoding="utf-8")
+    assert CANARY_STRING not in raw9c2
+    d9c2 = json.loads(raw9c2)
+    assert d9c2["canary_check_passed"] is True and d9c2["n_total"] == 240
+    v9c2 = d9c2["preregistered_verdict"]
+    assert v9c2["h9c1_beats_homo_holm05"] is True
+    assert v9c2["h9c1_beats_ungrounded_holm05"] is True
+    assert v9c2["h9c1_beats_cross_maj3_holm05"] is True
+    assert v9c2["token_ratio_le_085"] is True
+    assert v9c2["h9c2_mbpp_r_to_w_count"] == 0

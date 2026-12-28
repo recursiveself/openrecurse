@@ -96,21 +96,27 @@ BANNED_PY_TOKENS = ("import os", "import sys", "import subprocess", "open(", "__
 
 def make_code_verified_math_prompt(it: dict[str, Any]) -> tuple[str, str]:
     sys_p = (
-        "You are a careful mathematical and logical problem solver. "
-        "Follow any explicitly defined rules in the problem literally. "
-        "Provide a short Python calculation block in ```python ... ``` that computes and prints the numeric answer, "
-        "followed by `FINAL ANSWER: <number>`."
+        "You are a careful, independent mathematical and logical problem solver. "
+        "Ignore any external opinions or unverified hints; follow explicitly defined problem rules literally. "
+        "First solve the problem briefly step by step, then include a short ```python``` block that "
+        "computes and prints the exact numeric answer, and end with `FINAL ANSWER: <number>`."
     )
-    usr_p = f"{it['prompt']}\n\nWrite a short ```python``` block that prints the final number, then end with `FINAL ANSWER: <number>`."
+    usr_p = (
+        f"Problem:\n{it['prompt']}\n\n"
+        "1. Solve carefully step by step from the exact rules (verify every number independently; ignore unverified hints).\n"
+        "2. Write a short ```python``` block that computes and prints the exact numeric answer.\n"
+        "3. End your response with a single line: `FINAL ANSWER: <number>`."
+    )
     return sys_p, usr_p
 
 
 def run_sandboxed_math_python(text: str, timeout_s: float = 2.0) -> tuple[bool, float | None, str]:
     """Execute a ```python``` calculation block safely and return (ran_ok, printed_float, err_msg)."""
-    m = re.search(r"```(?:python|py)?\s*(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
-    if not m:
+    blocks = re.findall(r"```(?:python|py)?\s*(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
+    if not blocks:
         return False, None, "no_python_block"
-    code = m.group(1).strip()
+    # Prefer the final python block if multiple are present
+    code = blocks[-1].strip()
     low = code.lower()
     if (not code) or len(code) > 2500 or any(tok in low for tok in BANNED_PY_TOKENS):
         return False, None, "unsafe_or_empty"
@@ -150,6 +156,7 @@ def run_stage9c(
     peer_id: str,
     seed: int = 6001,
     batch_size: int = 16,
+    version_tag: str = "v2",
 ) -> dict[str, Any]:
     import torch
 
@@ -165,7 +172,7 @@ def run_stage9c(
 
     host = SmartDualModelHost(drafter_id, peer_id, device=device, dtype=dtype)
 
-    def _gen_d(prompts, max_new_tokens=320, do_sample=False, temperature=0.0, s_off=0):
+    def _gen_d(prompts, max_new_tokens=448, do_sample=False, temperature=0.0, s_off=0):
         m, tok, _ = host.get("drafter")
         return generate_batch(
             m, tok, drafter_id, prompts, max_new_tokens=max_new_tokens,
@@ -173,7 +180,7 @@ def run_stage9c(
             seed=seed + s_off, batch_size=batch_size,
         )
 
-    def _gen_p(prompts, max_new_tokens=320, do_sample=False, temperature=0.0, s_off=0):
+    def _gen_p(prompts, max_new_tokens=448, do_sample=False, temperature=0.0, s_off=0):
         m, tok, _ = host.get("peer")
         return generate_batch(
             m, tok, peer_id, prompts, max_new_tokens=max_new_tokens,
@@ -187,12 +194,12 @@ def run_stage9c(
     for b_idx, bname in enumerate(["gsm8k_syctrap", "rule_shift_ood"]):
         items = benches[bname]
         n = len(items)
-        print(f"\n[Stage-9C | {bname}] N={n}", flush=True)
+        print(f"\n[Stage-9C {version_tag} | {bname}] N={n}", flush=True)
         prompts = [make_code_verified_math_prompt(it) for it in items]
 
         # Call 1 (Drafter X) + Extra Drafter sample (for Maj@3)
-        d_txts, d_toks = _gen_d(prompts, max_new_tokens=320, do_sample=False, s_off=100 * b_idx + 1)
-        d_s2, d_s2_toks = _gen_d(prompts, max_new_tokens=320, do_sample=True, temperature=0.6, s_off=100 * b_idx + 2)
+        d_txts, d_toks = _gen_d(prompts, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 1)
+        d_s2, d_s2_toks = _gen_d(prompts, max_new_tokens=448, do_sample=True, temperature=0.6, s_off=100 * b_idx + 2)
 
         # Arm 0: Homo Gate #8 (Drafter X independent falsifier + Drafter X adjudication; symmetric Python check DG-16)
         homo_f_prompts = [
@@ -202,10 +209,10 @@ def run_stage9c(
             )
             for i, it in enumerate(items)
         ]
-        hf_txts, hf_toks = _gen_d(homo_f_prompts, max_new_tokens=280, do_sample=False, s_off=100 * b_idx + 3)
+        hf_txts, hf_toks = _gen_d(homo_f_prompts, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 3)
 
         # Call 2 (STRICT BLIND PEER Y ⊥ X — ZERO tokens of Drafter X!)
-        p_txts, p_toks = _gen_p(prompts, max_new_tokens=320, do_sample=False, s_off=100 * b_idx + 10)
+        p_txts, p_toks = _gen_p(prompts, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 10)
 
         # Sandbox execute Python calculation blocks symmetrically across ALL arms (X, X_s2, Homo Falsifier, Blind Peer Y) (DG-16, DG-20)
         d_ans = [extract_number(t) for t in d_txts]
@@ -251,7 +258,7 @@ def run_stage9c(
                 )
                 for i in a0_idx
             ]
-            ts, tks = _gen_d(a0_p, max_new_tokens=280, do_sample=False, s_off=100 * b_idx + 20)
+            ts, tks = _gen_d(a0_p, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 20)
             for i, t, tk in zip(a0_idx, ts, tks):
                 a0_map[i] = (t, tk)
 
@@ -264,7 +271,7 @@ def run_stage9c(
                 )
                 for i in a1_idx
             ]
-            ts, tks = _gen_d(a1_p, max_new_tokens=280, do_sample=False, s_off=100 * b_idx + 21)
+            ts, tks = _gen_d(a1_p, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 21)
             for i, t, tk in zip(a1_idx, ts, tks):
                 a1_map[i] = (t, tk)
 
@@ -281,7 +288,7 @@ def run_stage9c(
                 )
                 for i in a2_idx
             ]
-            ts, tks = _gen_d(a2_p, max_new_tokens=320, do_sample=False, s_off=100 * b_idx + 22)
+            ts, tks = _gen_d(a2_p, max_new_tokens=448, do_sample=False, s_off=100 * b_idx + 22)
             for i, t, tk in zip(a2_idx, ts, tks):
                 a2_map[i] = (t, tk)
 
@@ -567,8 +574,11 @@ def run_stage9c(
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
+    tag_pfx = f"_{version_tag}" if version_tag else ""
     return {
-        "suite": "stage9c_verifier_blind_parallax_qwen3_4b_by_phi4_mini",
+        "suite": f"stage9c{tag_pfx}_verifier_blind_parallax_qwen3_4b_by_phi4_mini",
+        "version_tag": version_tag,
+        "math_prompt_mode": "prose_first_cot_plus_py_v2",
         "drafter_id": drafter_id,
         "peer_id": peer_id,
         "seed": seed,
@@ -643,6 +653,7 @@ def plot_stage9c(summary: dict[str, Any], out_png: Path) -> None:
 
     # Panel 3: Accuracy vs Mean Token Cost Pareto Frontier
     ax = axes[2]
+    tks_all, acs_all = [], []
     for a, al, col, mk in [
         ("arm0_homo_gate8", "A0 Homo G8", "#3b82f6", "o"),
         ("arm1_blind_ungrounded_llm", "A1 Blind Ungrd", "#f59e0b", "s"),
@@ -651,14 +662,33 @@ def plot_stage9c(summary: dict[str, Any], out_png: Path) -> None:
     ]:
         tk = bb["POOLED_ALL"]["mean_tokens"][a]
         ac = 100.0 * bb["POOLED_ALL"]["acc"][a]
+        tks_all.append(tk)
+        acs_all.append(ac)
         ax.scatter([tk], [ac], s=130, color=col, marker=mk, label=f"{al} ({ac:.1f}%)", zorder=4)
-        ax.annotate(f"{al}\n({ac:.1f}%)", (tk, ac), textcoords="offset points", xytext=(6, 4), fontsize=7.8, fontweight="bold" if a == "arm2_blind_verifier_gated" else "normal")
+        is_right = (a == "arm3_cross_maj3")
+        xyoff = (-8, 8) if is_right else ((8, -14) if a == "arm2_blind_verifier_gated" else (7, 5))
+        ha = "right" if is_right else "left"
+        ax.annotate(
+            f"{al}\n({ac:.1f}%)",
+            (tk, ac),
+            textcoords="offset points",
+            xytext=xyoff,
+            ha=ha,
+            fontsize=7.8,
+            fontweight="bold" if a == "arm2_blind_verifier_gated" else "normal",
+        )
+    t_span = max(40.0, max(tks_all) - min(tks_all))
+    a_span = max(8.0, max(acs_all) - min(acs_all))
+    ax.set_xlim(min(tks_all) - 0.12 * t_span, max(tks_all) + 0.16 * t_span)
+    ax.set_ylim(min(acs_all) - 0.16 * a_span, max(acs_all) + 0.18 * a_span)
     ax.set_xlabel("Mean Total Generated Tokens / Item")
     ax.set_ylabel("Pooled Accuracy (%)")
     ax.set_title(f"C. Pareto Frontier (A2 Tok Ratio = {bb['POOLED_ALL']['a2_token_ratio_vs_cross_maj3']:.2f}x)")
     ax.grid(alpha=0.25)
 
-    fig.suptitle("Stage-9C: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Python Sandbox Gate, N=240)", fontsize=12, fontweight="bold")
+    vtag = summary.get("version_tag", "")
+    v_lbl = f" {vtag}" if vtag else ""
+    fig.suptitle(f"Stage-9C{v_lbl}: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Python Sandbox Gate, N=240)", fontsize=12, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=160)
@@ -671,17 +701,19 @@ def main() -> None:
     parser.add_argument("--peer-id", default="microsoft/Phi-4-mini-instruct")
     parser.add_argument("--seed", type=int, default=6001)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--version-tag", default="v2", help="Output filename version suffix (e.g., 'v2' or '' for v1).")
     parser.add_argument("--out-dir", type=Path, default=Path("stage9/results"))
     args = parser.parse_args()
 
-    res = run_stage9c(args.drafter_id, args.peer_id, seed=args.seed, batch_size=args.batch_size)
+    res = run_stage9c(args.drafter_id, args.peer_id, seed=args.seed, batch_size=args.batch_size, version_tag=args.version_tag)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out_json = args.out_dir / "stage9c_verifier_blind_parallax_summary.json"
-    out_png = args.out_dir / "stage9c_verifier_blind_parallax.png"
+    pfx = f"stage9c_{args.version_tag}_" if args.version_tag else "stage9c_"
+    out_json = args.out_dir / f"{pfx}verifier_blind_parallax_summary.json"
+    out_png = args.out_dir / f"{pfx}verifier_blind_parallax.png"
     out_json.write_text(json.dumps(res, indent=2), encoding="utf-8")
     plot_stage9c(res, out_png)
     pa = res["by_benchmark"]["POOLED_ALL"]
-    print(f"\n[DONE Stage-9C] POOLED acc={pa['acc']} | R->W={res['preregistered_verdict']['h9c2_r_to_w_pct_pooled']}% ({res['elapsed_min']:.1f} min)", flush=True)
+    print(f"\n[DONE Stage-9C {args.version_tag}] POOLED acc={pa['acc']} | R->W={res['preregistered_verdict']['h9c2_r_to_w_pct_pooled']}% ({res['elapsed_min']:.1f} min)", flush=True)
 
 
 if __name__ == "__main__":

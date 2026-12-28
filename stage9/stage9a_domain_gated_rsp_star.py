@@ -156,25 +156,32 @@ def train_sft_steps_polyak(
     use_fp16_amp: bool = False,
     batch_size: int = 4,
     polyak_window: int = 6,
+    ewc_terms: list[tuple[dict[str, Any], dict[str, Any]]] | None = None,
+    lambda_ewc: float = 0.0,
     breaker_probe: list[tuple[str, str, str]] | None = None,
     breaker_baseline_nll: float | None = None,
     breaker_margin: float = 0.35,
 ) -> dict[str, Any]:
     """
-    Response-masked SFT on `adapter_name` implementing Benchmark #12 Law 3 (Polyak/NREM Dwell Averaging)
-    over the final `polyak_window` wake steps, with Co-Gated Wake NLL Breaker & FP16 AMP safety for Kaggle T4.
+    Response-masked SFT on `adapter_name` implementing Benchmark #12 Law 3 (Fixed-Window Polyak Tail Averaging)
+    over the final `polyak_window` wake steps, optional diagonal Fisher EWC, Co-Gated Wake NLL Breaker,
+    and gradient-checkpointed micro-batch=1 accumulation for 14.6 GB Kaggle T4 VRAM headroom.
     """
     import torch
 
-    if not pairs:
+    if not pairs or n_steps <= 0:
         return {"steps_run": 0, "breaker_tripped": False, "polyak_count": 0}
 
     model.set_adapter(adapter_name)
     tag = f".{adapter_name}."
-    params = [p for n, p in model.named_parameters() if tag in n and p.requires_grad]
-    for p in params:
-        if use_fp16_amp and p.dtype != torch.float32:
-            p.data = p.data.float()
+    params = []
+    for n, p in model.named_parameters():
+        is_t = tag in n
+        p.requires_grad_(is_t)
+        if is_t:
+            if use_fp16_amp and p.dtype != torch.float32:
+                p.data = p.data.float()
+            params.append(p)
 
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
     model.train()
@@ -193,7 +200,7 @@ def train_sft_steps_polyak(
     use_bf16 = device.type == "cuda" and (not use_fp16_amp) and torch.cuda.is_bf16_supported()
     amp_dtype = torch.float16 if use_fp16_amp else (torch.bfloat16 if use_bf16 else None)
 
-    polyak_start = max(0, n_steps - polyak_window)
+    polyak_start = max(0, n_steps - polyak_window) if polyak_window > 0 else n_steps + 1
     polyak_acc: dict[str, Any] = {}
     polyak_count = 0
     breaker_tripped = False
@@ -202,8 +209,9 @@ def train_sft_steps_polyak(
     for step in range(n_steps):
         idxs = rng.integers(0, len(pairs), size=batch_size)
         opt.zero_grad(set_to_none=True)
-        # Micro-batch of 2 for comfortable 16 GB T4 VRAM headroom
-        mb_size = 2
+        # Micro-batch of 1 + gradient checkpointing keeps Qwen3-4B comfortably under 11 GB on 14.6 GB Kaggle T4
+        mb_size = 1
+        step_finite = True
         for st in range(0, batch_size, mb_size):
             sub_idxs = idxs[st : st + mb_size]
             seqs, labels = [], []
@@ -232,14 +240,30 @@ def train_sft_steps_polyak(
                     loss = model(input_ids=inp, attention_mask=att, labels=lbl, use_cache=False).loss
             else:
                 loss = model(input_ids=inp, attention_mask=att, labels=lbl, use_cache=False).loss
+            if not torch.isfinite(loss):
+                step_finite = False
+                break
             (loss * (len(sub_idxs) / float(batch_size))).backward()
+
+        if not step_finite:
+            opt.zero_grad(set_to_none=True)
+            continue
+
+        if ewc_terms and lambda_ewc > 0.0:
+            ewc_pen = torch.tensor(0.0, device=device, dtype=torch.float32)
+            for anchor_snap, fisher_map in ewc_terms:
+                for k, v in model.named_parameters():
+                    if k in fisher_map:
+                        diff = v.float() - anchor_snap[k].float()
+                        ewc_pen = ewc_pen + (fisher_map[k] * diff * diff).sum()
+            (0.5 * lambda_ewc * ewc_pen).backward()
 
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
         steps_run += 1
 
-        # #12 Law 3: Polyak/NREM Dwell Averaging over final converged wake steps
-        if step >= polyak_start:
+        # #12 Law 3: Fixed-window Polyak tail averaging over final converged wake steps
+        if polyak_window > 0 and step >= polyak_start:
             with torch.no_grad():
                 for name, p in model.named_parameters():
                     if tag in name and p.requires_grad:
@@ -267,6 +291,8 @@ def train_sft_steps_polyak(
     if hasattr(model, "gradient_checkpointing_disable"):
         model.gradient_checkpointing_disable()
     model.eval()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     return {"steps_run": steps_run, "breaker_tripped": breaker_tripped, "polyak_count": polyak_count}
 
 
@@ -363,16 +389,25 @@ def run_single_seed_9a(
 
             if arm in ("1_unsup_maj3_star", "2_unsup_maj3_replay_ewc"):
                 model.set_adapter("slow")
-                tr_stat = train_sft_steps(
+                tr_stat = train_sft_steps_polyak(
                     model, tok, model_id, "slow", train_mix,
                     n_steps=n_steps_per_phase, lr=lr, device=device, rng=rng,
-                    use_fp16_amp=use_fp16_amp, batch_size=4,
+                    use_fp16_amp=use_fp16_amp, batch_size=4, polyak_window=0,
                     ewc_terms=ewc_terms if arm == "2_unsup_maj3_replay_ewc" else None,
                     lambda_ewc=25.0 if arm == "2_unsup_maj3_replay_ewc" else 0.0,
                 )
                 if arm == "2_unsup_maj3_replay_ewc" and admitted:
                     snap_anc = snapshot_adapter(model, "slow")
+                    if hasattr(model, "gradient_checkpointing_enable"):
+                        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+                    if hasattr(model, "enable_input_require_grads"):
+                        model.enable_input_require_grads()
                     f_map = compute_diagonal_fisher(model, tok, model_id, "slow", admitted[:24], device, use_fp16_amp=use_fp16_amp)
+                    if hasattr(model, "gradient_checkpointing_disable"):
+                        model.gradient_checkpointing_disable()
+                    model.eval()
+                    if device.type == "cuda":
+                        torch.cuda.empty_cache()
                     ewc_terms.append((snap_anc, f_map))
                     replay_buf.extend(admitted[:36])
             else:
@@ -418,6 +453,7 @@ def run_single_seed_9a(
                 reset_adapter_weights(model, "fast", seed=seed + 400 + p_idx, device=device, zero_all=True, fp32_master=use_fp16_amp)
                 model.set_adapter("slow")
 
+            anchor_len = len(rot_anchors[p_idx]) if rot_before is not None else None
             phase_logs.append({
                 "phase": p_name,
                 "elapsed_s": round(time.time() - t_p, 1),
@@ -427,9 +463,9 @@ def run_single_seed_9a(
                 "breaker_tripped": breaker_tripped,
                 "rot_anchor_before": rot_before,
                 "rot_anchor_after": rot_after,
-                "rot_anchor_n": len(anchor_cur),
-                "rot_anchor_before_k": int(round(rot_before * len(anchor_cur))),
-                "rot_anchor_after_k": int(round(rot_after * len(anchor_cur))),
+                "rot_anchor_n": anchor_len,
+                "rot_anchor_before_k": (int(round(rot_before * anchor_len)) if (rot_before is not None and anchor_len is not None) else None),
+                "rot_anchor_after_k": (int(round(rot_after * anchor_len)) if (rot_after is not None and anchor_len is not None) else None),
                 "rem_promoted": rem_promoted,
             })
             print(
