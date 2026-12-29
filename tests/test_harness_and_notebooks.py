@@ -667,3 +667,101 @@ def test_stage8d_v2_and_stage9c_v2_math_invariants(tmp_path):
     assert v9c2["h9c1_beats_cross_maj3_holm05"] is True
     assert v9c2["token_ratio_le_085"] is True
     assert v9c2["h9c2_mbpp_r_to_w_count"] == 0
+
+
+def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
+    import dataclasses
+    import inspect
+    import json
+    from stage4.common_v10_4 import CANARY_STRING
+    from stage10.stage10a_embodied_ic_silicon import (
+        AllostaticICGovernor,
+        ObservableContract,
+        run_stage10a,
+    )
+
+    # 1. Preregistered Stage-10 spec & Sunset Escrow exist
+    spec_p = ROOT / "docs" / "stage10_allostatic_ic_and_12d_spec.md"
+    assert spec_p.exists()
+    spec_txt = spec_p.read_text(encoding="utf-8")
+    assert "Sunset Escrow: v11.5" in spec_txt
+
+    # 2. Stage-10A, #12D, & Notebook-33 builder parse cleanly and expose main()
+    s10_scripts = [
+        ROOT / "stage10" / "stage10a_embodied_ic_silicon.py",
+        ROOT / "benchmarks" / "benchmark_12d_multilayer_eqprop.py",
+        ROOT / "scripts" / "build_stage10_notebooks.py",
+    ]
+    for p in s10_scripts:
+        assert p.exists(), f"Missing Stage-10 script: {p}"
+        st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
+
+    # 3. Structural DG-31 Seal & Zero-Clock Audit on Stage-10A Governor
+    contract_fields = tuple(f.name for f in dataclasses.fields(ObservableContract))
+    assert contract_fields == ("episode_idx", "verifier_kind", "prompt_len_chars")
+    gov_src = inspect.getsource(AllostaticICGovernor)
+    for forbidden in (
+        "stream_a",
+        "stream_b",
+        "stream_c",
+        "arc_challenge",
+        "mbpp_sanitized",
+        "gsm8k_syctrap",
+        "rule_shift_ood",
+        "Port_LivePeer",
+        "Port_Flaky",
+        "gold",
+        "all_tests",
+        "160",
+    ):
+        assert forbidden not in gov_src, f"DG-31 / zero-clock leak in AllostaticICGovernor: {forbidden}"
+
+    # 4. Stage-10A CPU Smoke end-to-end verification (all 15 preregistered checks + 4-panel PNG)
+    smoke_res = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=10001, out_dir=tmp_path)
+    assert smoke_res["all_primary_pass"] is True
+    assert smoke_res["arms_aggregate"]["10A-4_Allostatic_IC_Governor"]["viable_pct"] == 100.0
+    assert smoke_res["arms_aggregate"]["10A-2_AlwaysOn_MaxCompute"]["survival_pct"] == 0.0
+    assert smoke_res["arms_aggregate"]["10A-4b_EmptyRoom_NoLivePeer"]["survival_pct"] == 100.0
+    smoke_png = tmp_path / "stage10a_smoke_cpu.png"
+    assert smoke_png.exists() and smoke_png.stat().st_size > 10000
+
+    # 5. Notebook 33 stays synchronized with stage10a_embodied_ic_silicon.py
+    nb33_p = ROOT / "notebooks" / "33_stage10a_embodied_ic_silicon.ipynb"
+    assert nb33_p.exists()
+    nb33_obj = json.loads(nb33_p.read_text(encoding="utf-8"))
+    code_joined = "\n".join("".join(c.get("source", [])) for c in nb33_obj["cells"] if c.get("cell_type") == "code")
+    s10a_src = (ROOT / "stage10" / "stage10a_embodied_ic_silicon.py").read_text(encoding="utf-8")
+    assert repr(s10a_src) in code_joined, "Notebook 33 out of sync with stage10a_embodied_ic_silicon.py"
+
+    # 6. AST Zero-inv/solve/backprop verification inside Benchmark #12D agent loop
+    b12d_p = ROOT / "benchmarks" / "benchmark_12d_multilayer_eqprop.py"
+    tree_12d = ast.parse(b12d_p.read_text(encoding="utf-8"), filename=str(b12d_p))
+    agent_fns = [
+        n for n in ast.walk(tree_12d)
+        if isinstance(n, ast.FunctionDef) and n.name in ("_run_arm_12d", "_bidirectional_relax_2layer", "_sm_bounded_ridge_update")
+    ]
+    assert len(agent_fns) == 3
+    for fn in agent_fns:
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Attribute) and node.attr in ("inv", "solve", "pinv", "lstsq", "backward"):
+                raise AssertionError(f"Forbidden linear-solve/backprop call .{node.attr} in #12D agent function {fn.name}")
+
+    # 7. Canonical 30-seed Benchmark #12D JSON & PNG integrity
+    j12d_p = ROOT / "results" / "benchmark_12d_30seed_summary.json"
+    png12d_p = ROOT / "results" / "benchmark_12d_multilayer_eqprop.png"
+    assert j12d_p.exists() and png12d_p.exists()
+    raw12d = j12d_p.read_text(encoding="utf-8")
+    assert CANARY_STRING not in raw12d
+    d12d = json.loads(raw12d)
+    assert d12d["n_seeds"] == 30
+    assert d12d["all_gate8_pass"] is True
+    assert d12d["invariants"]["n_slot_arrays_in_agent"] == 0
+    assert d12d["invariants"]["zero_skip_connections_bypassing_h1"] is True
+    assert d12d["invariants"]["zero_inv_solve_in_agent"] is True
+    assert d12d["invariants"]["zero_backprop"] is True
+    assert d12d["invariants"]["o8_equivariance_max"] < 1e-11
+    a3 = d12d["arms"]["12D-3_MultiLayer_CoTransform_EqProp"]
+    assert a3["fact_p3"] < 0.08 and a3["circ_p3"] < 0.08 and a3["shift_p3"] < 0.08
+    assert d12d["arms"]["12D-1_SingleLayer_7c_Ref"]["fact_p3"] > 0.80
+
