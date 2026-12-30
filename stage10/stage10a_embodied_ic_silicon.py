@@ -739,6 +739,48 @@ class UnlabeledChannelBandit:
             if self.ph_cum > self.ph_lambda:
                 self.soft_reset(episode_idx, reason="page_hinkley_yield_drop")
 
+    def export_state(self) -> dict[str, Any]:
+        return {
+            "n_channels": int(self.n_channels),
+            "gamma_disc": float(self.gamma_disc),
+            "c_ucb": float(self.c_ucb),
+            "n_eff": [float(x) for x in self.n_eff.tolist()],
+            "s_eff": [float(x) for x in self.s_eff.tolist()],
+            "r_ema": [float(x) for x in self.r_ema.tolist()],
+            "pulls": [float(x) for x in self.pulls.tolist()],
+            "total_pulls": int(self.total_pulls),
+            "pulls_since_reset": int(self.pulls_since_reset),
+            "ph_mean": float(self.ph_mean),
+            "ph_cum": float(self.ph_cum),
+            "ph_max": float(self.ph_max),
+            "ph_delta": float(self.ph_delta),
+            "ph_lambda": float(self.ph_lambda),
+            "n_resets": int(self.n_resets),
+            "reset_episodes": [int(x) for x in self.reset_episodes],
+            "cooldown_pulls": int(self.cooldown_pulls),
+            "rng_state": self.rng.bit_generator.state,
+        }
+
+    def import_state(self, state: dict[str, Any]) -> None:
+        self.n_channels = int(state["n_channels"])
+        self.gamma_disc = float(state["gamma_disc"])
+        self.c_ucb = float(state["c_ucb"])
+        self.n_eff = np.array(state["n_eff"], dtype=np.float64)
+        self.s_eff = np.array(state["s_eff"], dtype=np.float64)
+        self.r_ema = np.array(state["r_ema"], dtype=np.float64)
+        self.pulls = np.array(state["pulls"], dtype=np.float64)
+        self.total_pulls = int(state["total_pulls"])
+        self.pulls_since_reset = int(state["pulls_since_reset"])
+        self.ph_mean = float(state["ph_mean"])
+        self.ph_cum = float(state["ph_cum"])
+        self.ph_max = float(state["ph_max"])
+        self.ph_delta = float(state["ph_delta"])
+        self.ph_lambda = float(state["ph_lambda"])
+        self.n_resets = int(state["n_resets"])
+        self.reset_episodes = [int(x) for x in state["reset_episodes"]]
+        self.cooldown_pulls = int(state["cooldown_pulls"])
+        self.rng.bit_generator.state = state["rng_state"]
+
 
 # ==============================================================================
 # 4. Zero-Label Contextual Allostatic I_C Governor (10A-1..4b Policies)
@@ -902,6 +944,67 @@ class AllostaticICGovernor:
         if contract.verifier_kind == "exec_math":
             return (not numbers_equal(c1.eff_answer, p.eff_answer)) and (c1.exec_ok == p.exec_ok)
         return False
+
+    def export_state(self) -> dict[str, Any]:
+        return {
+            "arm": str(self.arm),
+            "e1_bar": float(self.e1_bar),
+            "b0": float(self.b0),
+            "r_charge": float(self.r_charge),
+            "battery": float(self.battery),
+            "min_battery": float(self.min_battery),
+            "rng_state": self.rng.bit_generator.state,
+            "bandit": self.bandit.export_state(),
+            "e1_baseline": float(self.e1_baseline),
+            "e1_recent_ema": float(self.e1_recent_ema),
+            "_jpt_base": float(self._jpt_base),
+            "_jpt_ema": float(self._jpt_ema),
+            "shock_detected": bool(self.shock_detected),
+            "shock_detected_episode": (
+                None if self.shock_detected_episode is None else int(self.shock_detected_episode)
+            ),
+            "n_early_e1": int(self.n_early_e1),
+            "e1_early_sum": float(self.e1_early_sum),
+            "e_maint_total": float(self.e_maint_total),
+            "e_surplus_total": float(self.e_surplus_total),
+            "n_eq_halts": int(self.n_eq_halts),
+            "n_peer_calls": int(self.n_peer_calls),
+            "n_call3_calls": int(self.n_call3_calls),
+            "n_recharges": int(self.n_recharges),
+        }
+
+    def import_state(self, state: dict[str, Any]) -> None:
+        self.arm = str(state["arm"])
+        self.e1_bar = float(state["e1_bar"])
+        self.b0 = float(state["b0"])
+        self.r_charge = float(state["r_charge"])
+        self.battery = float(state["battery"])
+        self.min_battery = float(state["min_battery"])
+        self.rng.bit_generator.state = state["rng_state"]
+        self.bandit.import_state(state["bandit"])
+        self.e1_baseline = float(state["e1_baseline"])
+        self.e1_recent_ema = float(state["e1_recent_ema"])
+        self._jpt_base = float(state["_jpt_base"])
+        self._jpt_ema = float(state["_jpt_ema"])
+        self.shock_detected = bool(state["shock_detected"])
+        sde = state["shock_detected_episode"]
+        self.shock_detected_episode = None if sde is None else int(sde)
+        self.n_early_e1 = int(state["n_early_e1"])
+        self.e1_early_sum = float(state["e1_early_sum"])
+        self.e_maint_total = float(state["e_maint_total"])
+        self.e_surplus_total = float(state["e_surplus_total"])
+        self.n_eq_halts = int(state["n_eq_halts"])
+        self.n_peer_calls = int(state["n_peer_calls"])
+        self.n_call3_calls = int(state["n_call3_calls"])
+        self.n_recharges = int(state["n_recharges"])
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    """Write JSON atomically via sibling .tmp file so disconnects never leave partial JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    tmp.replace(path)
 
 
 # ==============================================================================
@@ -1323,12 +1426,13 @@ def build_silicon_callbank(
                 "eff_answer": c1_d["eff_answer"], "truth_ok": c1_d["truth_ok"],
             }
         bank[uid] = {"c1": c1_d, "c2_live": c2_d, "c3_live": c3_d, "shock_mult": 1.0}
-        if (idx + 1) % 32 == 0 or (idx + 1) == len(items):
+        if (idx + 1) % 16 == 0 or (idx + 1) == len(items):
             el_m = (time.time() - t_start) / 60.0
-            print(f"[Call-Bank Normal] {len(bank)}/{len(items)} items metered ({el_m:.1f} min elapsed)", flush=True)
+            rem = max(0, len(items) - len(bank))
+            eta_m = (el_m * rem / max(1, idx + 1)) if rem > 0 else 0.0
+            print(f"[Call-Bank Normal] {len(bank)}/{len(items)} items metered ({el_m:.1f}m elapsed, ETA ~{eta_m:.1f}m)", flush=True)
             if ckpt_path is not None:
-                ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-                ckpt_path.write_text(json.dumps({"bank": bank}, indent=2), encoding="utf-8")
+                _atomic_write_json(ckpt_path, {"bank": bank})
 
     # Stage-10A v2 Spec §5.2 unbiased stratified 16-item ecology calibration (4 items per stream!)
     e1_bar = compute_stratified_e1_bar(items, bank, per_stream=4)
@@ -1346,6 +1450,7 @@ def build_silicon_callbank(
                 r = float(c1_shk["joules"] / max(1e-4, bank[it["item_uid"]]["c1"]["joules"]))
                 ratios.append(r)
             shock_ratios[stream_name] = ratios
+            print(f"[Call-Bank Shock] {stream_name}: median shock_mult={float(np.median(ratios)):.3f}x", flush=True)
     finally:
         shock_ctrl.stop()
         time.sleep(0.25)
@@ -1367,7 +1472,7 @@ def build_silicon_callbank(
         "canary_check_passed": True,
     }
     if ckpt_path is not None:
-        ckpt_path.write_text(json.dumps({"bank": bank, "meta": meta}, indent=2), encoding="utf-8")
+        _atomic_write_json(ckpt_path, {"bank": bank, "meta": meta})
     return bank, meta
 
 
@@ -1618,14 +1723,41 @@ def run_live_uncached_seed1(
     meta: dict[str, Any],
     seed: int,
     enable_mezo: bool = False,
+    ckpt_path: Path | None = None,
+    ckpt_every: int = 10,
 ) -> dict[str, Any]:
     """
     100% LIVE, zero-cache episode-by-episode GPU run (t=0..319) with live physical CUDA GEMM
     contention turned ON at t = 160 and silent Port_LivePeer <-> Port_Flaky swap.
+    Supports lossless per-`ckpt_every` atomic checkpoint/resume across Colab disconnects.
     When `enable_mezo=True`, executes `10A-5_ForwardOnly_MeZO_LoRA` under global `torch.no_grad()`
-    with N=48 continuous NLL REM consolidation anchor + end-of-run read-only cosine-SNR audit.
+    with `batch_size=1` (zero-OOM on 24 GB L4), N=48 continuous NLL REM consolidation anchor,
+    and an end-of-run read-only offline cosine-SNR audit.
     """
     import torch
+
+    # Fast path: already completed live run on disk (must match arm, seed, and GPU class!)
+    saved_ckpt: dict[str, Any] | None = None
+    if ckpt_path is not None and ckpt_path.exists():
+        try:
+            cand = json.loads(ckpt_path.read_text(encoding="utf-8"))
+            ckpt_gpus = cand.get("gpu_names")
+            gpu_match = (ckpt_gpus is None) or (list(ckpt_gpus) == list(meter.gpu_names))
+            if cand.get("arm") == arm and int(cand.get("seed", -1)) == int(seed) and gpu_match:
+                if "completed_summary" in cand:
+                    print(
+                        f"[LIVE {arm}] Loaded completed live checkpoint ({ckpt_path.name}, 320/320 episodes) -> skipping re-run!",
+                        flush=True,
+                    )
+                    return cand["completed_summary"]
+                saved_ckpt = cand
+            elif not gpu_match:
+                print(
+                    f"[LIVE {arm}] Ignoring checkpoint {ckpt_path.name} from different GPU {ckpt_gpus} (current={meter.gpu_names}); starting fresh native run.",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"[LIVE {arm}] Ignoring unreadable checkpoint {ckpt_path} ({exc}); starting fresh.", flush=True)
 
     rng_env = np.random.default_rng(seed + 777)
     schedule = build_balanced_episode_schedule(items, seed=seed)
@@ -1686,15 +1818,91 @@ def run_live_uncached_seed1(
                         p.data = p.data.float()
                     p.requires_grad_(False)
                     lora_params.append((n, p))
-        print(f"[10A-5 MeZO] Attached r=8 FP32-master LoRA on final 4 down_proj layers ({len(lora_params)} tensors, grad=OFF)", flush=True)
+        print(f"[10A-5 MeZO] Attached r=8 FP32-master LoRA on final 4 down_proj layers ({len(lora_params)} tensors, grad=OFF, bs=1)", flush=True)
+
+    lora_ckpt_path = ckpt_path.with_suffix(".lora.pt") if ckpt_path is not None else None
+    gest_ckpt_path = ckpt_path.with_suffix(".g_est.pt") if ckpt_path is not None else None
 
     ep_logs: list[dict[str, Any]] = []
     battery_trace: list[float] = [b0]
     p1_port_pulls: list[str] = []
     p2_port_pulls: list[str] = []
+    start_t = 0
+    elapsed_prior_sec = 0.0
+
+    # Lossless partial checkpoint resume
+    if saved_ckpt is not None and int(saved_ckpt.get("next_t", 0)) > 0:
+        start_t = int(saved_ckpt["next_t"])
+        ep_logs = list(saved_ckpt["ep_logs"])
+        battery_trace = [float(x) for x in saved_ckpt["battery_trace"]]
+        p1_port_pulls = list(saved_ckpt["p1_port_pulls"])
+        p2_port_pulls = list(saved_ckpt["p2_port_pulls"])
+        rng_env.bit_generator.state = saved_ckpt["rng_env_state"]
+        gov.import_state(saved_ckpt["gov_state"])
+        elapsed_prior_sec = float(saved_ckpt.get("elapsed_sec", 0.0))
+        if enable_mezo:
+            mezo_diag.update(saved_ckpt.get("mezo_diag", {}))
+            repair_buf = [tuple(x) for x in saved_ckpt.get("repair_buf", [])]
+            rem_anchor_pairs = [tuple(x) for x in saved_ckpt.get("rem_anchor_pairs", [])]
+            if saved_ckpt.get("last_mezo_batch"):
+                last_mezo_batch = [tuple(x) for x in saved_ckpt["last_mezo_batch"]]
+            if lora_ckpt_path is not None and lora_ckpt_path.exists():
+                l_sd = torch.load(lora_ckpt_path, map_location="cpu", weights_only=True)
+                with torch.no_grad():
+                    for n, p in lora_params:
+                        if n in l_sd:
+                            p.data.copy_(l_sd[n].to(device=p.device, dtype=p.dtype))
+            if gest_ckpt_path is not None and gest_ckpt_path.exists():
+                last_mezo_g_est = torch.load(gest_ckpt_path, map_location="cpu", weights_only=True)
+        print(
+            f"[LIVE {arm}] Resumed from checkpoint at t={start_t}/{len(schedule)} "
+            f"(B={gov.battery:.1f}J, prior={elapsed_prior_sec / 60.0:.1f}m)",
+            flush=True,
+        )
+    else:
+        print(f"[LIVE {arm}] Starting fresh 320-episode live GPU run (seed={seed}, enable_mezo={enable_mezo})", flush=True)
+
+    t_live_start = time.time()
+
+    def _save_live_ckpt(next_t: int) -> None:
+        if ckpt_path is None:
+            return
+        payload: dict[str, Any] = {
+            "arm": arm,
+            "seed": int(seed),
+            "gpu_names": list(meter.gpu_names),
+            "enable_mezo": bool(enable_mezo),
+            "next_t": int(next_t),
+            "elapsed_sec": float(elapsed_prior_sec + (time.time() - t_live_start)),
+            "ep_logs": ep_logs,
+            "battery_trace": battery_trace,
+            "p1_port_pulls": p1_port_pulls,
+            "p2_port_pulls": p2_port_pulls,
+            "rng_env_state": rng_env.bit_generator.state,
+            "gov_state": gov.export_state(),
+        }
+        if enable_mezo:
+            payload["mezo_diag"] = mezo_diag
+            payload["repair_buf"] = [list(x) for x in repair_buf]
+            payload["rem_anchor_pairs"] = [list(x) for x in rem_anchor_pairs]
+            payload["last_mezo_batch"] = [list(x) for x in last_mezo_batch] if last_mezo_batch else None
+            if lora_ckpt_path is not None:
+                tmp_l = lora_ckpt_path.with_name(lora_ckpt_path.name + ".tmp")
+                torch.save({n: p.detach().cpu() for n, p in lora_params}, tmp_l)
+                tmp_l.replace(lora_ckpt_path)
+            if gest_ckpt_path is not None and last_mezo_g_est is not None:
+                tmp_g = gest_ckpt_path.with_name(gest_ckpt_path.name + ".tmp")
+                torch.save({n: g.detach().cpu() for n, g in last_mezo_g_est.items()}, tmp_g)
+                tmp_g.replace(gest_ckpt_path)
+        _atomic_write_json(ckpt_path, payload)
 
     try:
-        for t, item_idx in enumerate(schedule):
+        if start_t >= 160:
+            shock_ctrl.start()
+            time.sleep(0.25)
+
+        for t in range(start_t, len(schedule)):
+            item_idx = schedule[t]
             if t == 160:
                 shock_ctrl.start()
                 time.sleep(0.25)
@@ -1837,57 +2045,89 @@ def run_live_uncached_seed1(
             if final_pub_code_pass:
                 gov.credit_recharge()
 
-            # 10A-5 Forward-Only MeZO Update + N=48 Continuous NLL REM Consolidation Gate
+            # 10A-5 Forward-Only MeZO Update + N=48 Continuous NLL REM Consolidation Gate (strict bs=1 -> zero OOM on 24GB L4!)
             shock_mult = max(1.0, gov.e1_recent_ema / max(1e-3, gov.e1_baseline))
             b_plastic = 32.0 * gov.e1_baseline * shock_mult
             if enable_mezo and len(repair_buf) >= 4 and len(rem_anchor_pairs) >= 24 and gov.battery > b_plastic:
                 batch_pairs = repair_buf[-4:]
                 repair_buf.clear()
                 mezo_diag["n_mezo_steps_attempted"] += 1
+                dev_d = next(mod_d.parameters()).device
                 use_fp16 = (next(mod_d.parameters()).dtype == torch.float16)
                 eps_zo, lr_zo, k_zo = 1e-3, 5e-5, 4
 
                 def _mezo_step():
-                    with torch.no_grad():
-                        assert not torch.is_grad_enabled()
-                        anchor_pre = eval_pairs_nll(mod_d, tok_d, id_d, rem_anchor_pairs, next(mod_d.parameters()).device, use_fp16_amp=use_fp16, batch_size=8)
-                        snap = {n: p.detach().clone() for n, p in lora_params}
-                        g_acc = {n: torch.zeros_like(p, dtype=torch.float32) for n, p in lora_params}
-                        for kz in range(k_zo):
-                            gen_z = torch.Generator(device=next(mod_d.parameters()).device).manual_seed(seed + 9000 + t * 17 + kz)
-                            zs = {}
+                    snap = {n: p.detach().clone() for n, p in lora_params}
+                    try:
+                        with torch.no_grad():
+                            assert not torch.is_grad_enabled()
+                            if torch.cuda.is_available():
+                                torch.cuda.empty_cache()
+                            anchor_pre = eval_pairs_nll(mod_d, tok_d, id_d, rem_anchor_pairs, dev_d, use_fp16_amp=use_fp16, batch_size=1)
+                            g_acc = {n: torch.zeros_like(p, dtype=torch.float32) for n, p in lora_params}
+                            finite_ok = math.isfinite(anchor_pre)
+                            for kz in range(k_zo):
+                                gen_z = torch.Generator(device=dev_d).manual_seed(seed + 9000 + t * 17 + kz)
+                                zs = {}
+                                for n, p in lora_params:
+                                    z = torch.randn(p.shape, generator=gen_z, device=p.device, dtype=p.dtype)
+                                    zs[n] = z
+                                    p.data.add_(z, alpha=eps_zo)
+                                l_pos = eval_pairs_nll(mod_d, tok_d, id_d, batch_pairs, dev_d, use_fp16_amp=use_fp16, batch_size=1)
+                                for n, p in lora_params:
+                                    p.data.add_(zs[n], alpha=-2.0 * eps_zo)
+                                l_neg = eval_pairs_nll(mod_d, tok_d, id_d, batch_pairs, dev_d, use_fp16_amp=use_fp16, batch_size=1)
+                                for n, p in lora_params:
+                                    p.data.add_(zs[n], alpha=eps_zo)
+                                if math.isfinite(l_pos) and math.isfinite(l_neg):
+                                    proj_g = (l_pos - l_neg) / (2.0 * eps_zo)
+                                    for n, _ in lora_params:
+                                        g_acc[n].add_(zs[n].float(), alpha=proj_g / float(k_zo))
+                                else:
+                                    finite_ok = False
                             for n, p in lora_params:
-                                z = torch.randn(p.shape, generator=gen_z, device=p.device, dtype=p.dtype)
-                                zs[n] = z
-                                p.data.add_(z, alpha=eps_zo)
-                            l_pos = eval_pairs_nll(mod_d, tok_d, id_d, batch_pairs, next(mod_d.parameters()).device, use_fp16_amp=use_fp16, batch_size=4)
-                            for n, p in lora_params:
-                                p.data.add_(zs[n], alpha=-2.0 * eps_zo)
-                            l_neg = eval_pairs_nll(mod_d, tok_d, id_d, batch_pairs, next(mod_d.parameters()).device, use_fp16_amp=use_fp16, batch_size=4)
-                            for n, p in lora_params:
-                                p.data.add_(zs[n], alpha=eps_zo)
-                                proj_g = (l_pos - l_neg) / (2.0 * eps_zo)
-                                g_acc[n].add_(zs[n].float(), alpha=proj_g / float(k_zo))
-                        for n, p in lora_params:
-                            p.data.add_(g_acc[n].to(p.dtype), alpha=-lr_zo)
-                        anchor_post = eval_pairs_nll(mod_d, tok_d, id_d, rem_anchor_pairs, next(mod_d.parameters()).device, use_fp16_amp=use_fp16, batch_size=8)
-                        accepted = bool(anchor_post <= anchor_pre + 0.03)
-                        if not accepted:
+                                p.data.add_(g_acc[n].to(p.dtype), alpha=-lr_zo)
+                            anchor_post = eval_pairs_nll(mod_d, tok_d, id_d, rem_anchor_pairs, dev_d, use_fp16_amp=use_fp16, batch_size=1)
+                            accepted = bool(finite_ok and math.isfinite(anchor_post) and (anchor_post <= anchor_pre + 0.03))
+                            if not accepted:
+                                for n, p in lora_params:
+                                    p.data.copy_(snap[n])
+                            return accepted, anchor_pre, anchor_post, {n: g.cpu() for n, g in g_acc.items()}
+                    except Exception:
+                        with torch.no_grad():
                             for n, p in lora_params:
                                 p.data.copy_(snap[n])
+                        raise
+                    finally:
                         mod_d.config.use_cache = True
-                        return accepted, anchor_pre, anchor_post, {n: g.cpu() for n, g in g_acc.items()}
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
 
-                (accepted, a_pre, a_post, g_est), mezo_j, _ = meter.measure_fn(_mezo_step, gpu_subset=d_gpu_sub)
-                gov.charge_surplus(mezo_j, batt_sag_eta=sag_eta)
-                ep_surplus_j += mezo_j
-                mezo_diag["mezo_forward_joules"] += mezo_j
-                last_mezo_g_est = g_est
-                last_mezo_batch = list(batch_pairs)
-                if accepted:
-                    mezo_diag["n_rem_accepted"] += 1
-                else:
-                    mezo_diag["n_rem_rejected"] += 1
+                try:
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    (accepted, a_pre, a_post, g_est), mezo_j, _ = meter.measure_fn(_mezo_step, gpu_subset=d_gpu_sub)
+                    gov.charge_surplus(mezo_j, batt_sag_eta=sag_eta)
+                    ep_surplus_j += mezo_j
+                    mezo_diag["mezo_forward_joules"] += mezo_j
+                    last_mezo_g_est = g_est
+                    last_mezo_batch = list(batch_pairs)
+                    if accepted:
+                        mezo_diag["n_rem_accepted"] += 1
+                    else:
+                        mezo_diag["n_rem_rejected"] += 1
+                    print(
+                        f"[10A-5 MeZO] t={t+1}/{len(schedule)} step#{mezo_diag['n_mezo_steps_attempted']} | "
+                        f"acc={accepted} | anchor={a_pre:.4f}->{a_post:.4f} | E_mezo={mezo_j:.1f}J | B={gov.battery:.0f}J",
+                        flush=True,
+                    )
+                except Exception as exc:
+                    mod_d.config.use_cache = True
+                    gc.collect()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    mezo_diag.setdefault("step_errors", []).append(f"t={t}: {type(exc).__name__}: {exc}")
+                    print(f"[10A-5 MeZO WARN] t={t+1} step skipped ({type(exc).__name__}: {exc})", flush=True)
 
             final_ok = grade_offline_truth(it, final_eff)
             battery_trace.append(gov.battery)
@@ -1897,23 +2137,55 @@ def run_live_uncached_seed1(
                 "e_maint_j": c1.joules, "e_surplus_j": ep_surplus_j, "battery_after": gov.battery,
                 "route": route, "queried_port": queried_port,
             })
-            if (t + 1) % 40 == 0:
-                print(f"[LIVE {arm}] t={t+1}/320 | B={gov.battery:.1f}J | E_m={gov.e_maint_total:.0f}J | E_s={gov.e_surplus_total:.0f}J | shock_det={gov.shock_detected}", flush=True)
+
+            if ((t + 1) % max(1, ckpt_every) == 0) or ((t + 1) == len(schedule)):
+                el_now = time.time() - t_live_start
+                el_tot_m = (elapsed_prior_sec + el_now) / 60.0
+                done_now = max(1, (t + 1) - start_t)
+                eta_m = ((len(schedule) - (t + 1)) * (el_now / done_now)) / 60.0
+                extra = (
+                    f" | mezo={mezo_diag['n_mezo_steps_attempted']}({mezo_diag['n_rem_accepted']}ok) buf={len(repair_buf)}"
+                    if enable_mezo else ""
+                )
+                print(
+                    f"[LIVE {arm}] t={t+1}/{len(schedule)} | {el_tot_m:.1f}m elapsed (ETA ~{eta_m:.1f}m) | "
+                    f"B={gov.battery:.0f}J | E_m={gov.e_maint_total:.0f}J | E_s={gov.e_surplus_total:.0f}J | "
+                    f"peers={gov.n_peer_calls} c3={gov.n_call3_calls} | shock={gov.shock_detected}{extra}",
+                    flush=True,
+                )
+                _save_live_ckpt(t + 1)
     finally:
         shock_ctrl.stop()
 
-    # End-of-run read-only offline cosine-SNR diagnostic for 10A-5 (NEVER modifies weights!)
+    # End-of-run read-only offline cosine-SNR diagnostic for 10A-5 (NEVER modifies weights; bs=1 + temp peer CPU offload -> zero OOM!)
     if enable_mezo and last_mezo_g_est is not None and last_mezo_batch is not None:
         from stage6.stage6b_continual_star_rsi import encode_sft_batch
 
+        offloaded_peer = False
         try:
             dev = next(mod_d.parameters()).device
+            use_fp16_audit = (next(mod_d.parameters()).dtype == torch.float16)
+            if host.placement_mode == "co_resident_single_gpu" and torch.cuda.is_available():
+                host.mod_p.to("cpu")
+                offloaded_peer = True
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+
             for _, p in lora_params:
                 p.requires_grad_(True)
-            inp, att, lab = encode_sft_batch(tok_d, id_d, last_mezo_batch, dev)
             mod_d.zero_grad(set_to_none=True)
-            out = mod_d(input_ids=inp, attention_mask=att, labels=lab, use_cache=False)
-            out.loss.backward()
+            n_b = float(len(last_mezo_batch))
+            for pair in last_mezo_batch:
+                inp, att, lab = encode_sft_batch(tok_d, id_d, [pair], dev)
+                if use_fp16_audit:
+                    with torch.amp.autocast("cuda", dtype=torch.float16):
+                        out = mod_d(input_ids=inp, attention_mask=att, labels=lab, use_cache=False)
+                else:
+                    out = mod_d(input_ids=inp, attention_mask=att, labels=lab, use_cache=False)
+                (out.loss / n_b).backward()
+                del inp, att, lab, out
+
             dot, n_m2, n_t2 = 0.0, 0.0, 0.0
             for n, p in lora_params:
                 if p.grad is not None and n in last_mezo_g_est:
@@ -1922,12 +2194,26 @@ def run_live_uncached_seed1(
                     dot += float(torch.dot(gm, gt).item())
                     n_m2 += float(torch.dot(gm, gm).item())
                     n_t2 += float(torch.dot(gt, gt).item())
-                p.grad = None
-                p.requires_grad_(False)
             mezo_diag["offline_readonly_grad_cosine_snr"] = round(dot / (math.sqrt(n_m2 * n_t2) + 1e-12), 5)
             mezo_diag["offline_readonly_grad_norm_ratio"] = round(math.sqrt(n_m2) / (math.sqrt(n_t2) + 1e-12), 4)
+            print(
+                f"[10A-5 Offline SNR Audit] cos_snr={mezo_diag['offline_readonly_grad_cosine_snr']} | "
+                f"norm_ratio={mezo_diag['offline_readonly_grad_norm_ratio']}",
+                flush=True,
+            )
         except Exception as exc:
             mezo_diag["offline_readonly_grad_error"] = str(exc)
+            print(f"[10A-5 Offline SNR Audit WARN] {exc}", flush=True)
+        finally:
+            for _, p in lora_params:
+                p.grad = None
+                p.requires_grad_(False)
+            mod_d.config.use_cache = True
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            if offloaded_peer:
+                host.mod_p.to(host.peer_dev)
 
     if peft_wrapped:
         try:
@@ -1939,6 +2225,8 @@ def run_live_uncached_seed1(
     res = summarize_seed_run(arm, seed, ep_logs, gov, battery_trace, p1_port_pulls, p2_port_pulls)
     res["mezo_diagnostic"] = mezo_diag
     res["is_live_uncached_gpu"] = True
+    if ckpt_path is not None:
+        _atomic_write_json(ckpt_path, {"arm": arm, "seed": int(seed), "gpu_names": list(meter.gpu_names), "completed_summary": res})
     return res
 
 
@@ -2297,45 +2585,65 @@ def run_stage10a(
         print(f"[Stage-10A Canary] {canary_info} | shock={shock_info}", flush=True)
 
         # Optional audited Call-Bank reuse (~4.5 hrs saved on matching GPU architecture!)
+        # Check native out_dir checkpoint first (e.g. completed A100 Cell 7A), then --reuse-callbank (e.g. archived L4 bank).
         reused_flag = False
         reused_sha256: str | None = None
         bank: dict[str, dict[str, Any]] | None = None
         meta: dict[str, Any] | None = None
 
+        native_cb_path = out_dir / "stage10a_v2_callbank_checkpoint.json"
+        reuse_candidates: list[Path] = []
+        if native_cb_path.exists():
+            reuse_candidates.append(native_cb_path)
         if reuse_callbank is not None and Path(reuse_callbank).exists():
-            try:
-                cand_bank, cand_meta, cand_sha = load_and_recalibrate_callbank(Path(reuse_callbank), items)
-                # Live 1-item NVML energy compatibility check (prevents cross-GPU L4 vs A100 Joule mixing!)
-                d_sub = [0] if host.placement_mode == "dual_gpu_split" else None
-                with torch.no_grad():
-                    _, live_probe_j, _ = meter.measure_fn(
-                        lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp0, up0, max_new_tokens=mnt0, seed=6001),
-                        gpu_subset=d_sub,
-                    )
-                bank_probe_j = float(cand_bank[probe_item["item_uid"]]["c1"]["joules"])
-                probe_diff_pct = 100.0 * abs(live_probe_j - bank_probe_j) / max(1e-6, bank_probe_j)
-                if probe_diff_pct <= 30.0:
-                    bank, meta = cand_bank, cand_meta
-                    reused_flag = True
-                    reused_sha256 = cand_sha
+            if not reuse_candidates or Path(reuse_callbank).resolve() != native_cb_path.resolve():
+                reuse_candidates.append(Path(reuse_callbank))
+
+        if reuse_candidates:
+            d_sub = [0] if host.placement_mode == "dual_gpu_split" else None
+            with torch.no_grad():
+                _, live_probe_j, live_probe_dt = meter.measure_fn(
+                    lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp0, up0, max_new_tokens=mnt0, seed=6001),
+                    gpu_subset=d_sub,
+                )
+            v1_l4_sha = "9b3ca0cf07023ec91ef118bb7005ff5bd790ac5400e264405087ed06bcf51174"
+            for cand_path in reuse_candidates:
+                try:
+                    cand_bank, cand_meta, cand_sha = load_and_recalibrate_callbank(cand_path, items)
+                    cand_gpus = cand_meta.get("gpu_names")
+                    if cand_gpus is not None:
+                        gpu_ok = (list(cand_gpus) == list(meter.gpu_names))
+                    elif cand_sha == v1_l4_sha:
+                        gpu_ok = any("L4" in g.upper() for g in meter.gpu_names)
+                    else:
+                        gpu_ok = True
+                    bank_probe_j = float(cand_bank[probe_item["item_uid"]]["c1"]["joules"])
+                    bank_probe_dt = float(cand_bank[probe_item["item_uid"]]["c1"]["wall_sec"])
+                    probe_diff_pct = 100.0 * abs(live_probe_j - bank_probe_j) / max(1e-6, bank_probe_j)
+                    dt_diff_pct = 100.0 * abs(live_probe_dt - bank_probe_dt) / max(1e-6, bank_probe_dt)
+                    if gpu_ok and probe_diff_pct <= 20.0 and dt_diff_pct <= 35.0:
+                        bank, meta = cand_bank, cand_meta
+                        reused_flag = True
+                        reused_sha256 = cand_sha
+                        print(
+                            f"[Call-Bank Reuse VERIFIED] {cand_path.name} matches live GPU {meter.gpu_names} "
+                            f"(energy diff={probe_diff_pct:.1f}%: {live_probe_j:.1f}J vs {bank_probe_j:.1f}J; "
+                            f"time diff={dt_diff_pct:.1f}%: {live_probe_dt:.1f}s vs {bank_probe_dt:.1f}s; sha256={cand_sha[:12]}...). "
+                            f"Recalibrated stratified e1_bar={meta['e1_bar_joules']:.2f}J -> skipping Stage-2 (~4.5 hrs saved!)",
+                            flush=True,
+                        )
+                        break
                     print(
-                        f"[Call-Bank Reuse VERIFIED] GPU energy matches archived Call-Bank within {probe_diff_pct:.1f}% "
-                        f"(live={live_probe_j:.1f}J vs bank={bank_probe_j:.1f}J, sha256={cand_sha[:12]}...). "
-                        f"Recalibrated stratified e1_bar={meta['e1_bar_joules']:.2f}J -> skipping Stage-2 (~4.5 hrs saved!)",
+                        f"[Call-Bank Reuse SKIPPED] {cand_path.name} incompatible with live GPU {meter.gpu_names} "
+                        f"(gpu_ok={gpu_ok}, energy_diff={probe_diff_pct:.1f}%, time_diff={dt_diff_pct:.1f}%) "
+                        f"-> metering native Call-Bank for pure single-GPU concordance!",
                         flush=True,
                     )
-                else:
-                    print(
-                        f"[Call-Bank Reuse SKIPPED] Live GPU ({meter.gpu_names}) differs from archived Call-Bank by {probe_diff_pct:.1f}% "
-                        f"(live={live_probe_j:.1f}J vs bank={bank_probe_j:.1f}J) -> metering fresh native Call-Bank for pure single-GPU Joule concordance!",
-                        flush=True,
-                    )
-            except Exception as exc:
-                print(f"[Call-Bank Reuse Warning] Could not load {reuse_callbank} ({exc}); metering fresh Call-Bank.", flush=True)
+                except Exception as exc:
+                    print(f"[Call-Bank Reuse Info] Skipping {cand_path.name} ({exc}).", flush=True)
 
         if bank is None or meta is None:
-            ckpt_path = out_dir / "stage10a_v2_callbank_checkpoint.json"
-            bank, meta = build_silicon_callbank(host, meter, shock_ctrl, items, seed=seed_base, ckpt_path=ckpt_path)
+            bank, meta = build_silicon_callbank(host, meter, shock_ctrl, items, seed=seed_base, ckpt_path=native_cb_path)
 
         hw_prov = {
             "mode": host.placement_mode,
@@ -2354,36 +2662,43 @@ def run_stage10a(
     for arm in ARMS_10A:
         per_seed_runs[arm] = [run_episode_sequence_from_bank(arm, items, bank, meta, seed=s) for s in seeds]
 
-    # Live uncached GPU Seed-1 verification (`10A-4` Joule concordance + `10A-5` forward-only MeZO LoRA)
+    # Live uncached GPU Seed-1 verification (`10A-4` Joule concordance; `10A-5` runs AFTER primary save!)
     live_seed1_10a4: dict[str, Any] | None = None
     live_seed1_10a5: dict[str, Any] | None = None
     live_bank_joule_diff_pct: float | None = None
 
     if not smoke_cpu and host is not None:
+        ckpt_10a4 = out_dir / f"stage10a_v2_live_10a4_s{seeds[0]}_ckpt.json"
         live_seed1_10a4 = run_live_uncached_seed1(
-            "10A-4_Allostatic_IC_Governor", host, meter, shock_ctrl, items, bank, meta, seed=seeds[0], enable_mezo=False
+            "10A-4_Allostatic_IC_Governor",
+            host,
+            meter,
+            shock_ctrl,
+            items,
+            bank,
+            meta,
+            seed=seeds[0],
+            enable_mezo=False,
+            ckpt_path=ckpt_10a4,
+            ckpt_every=10,
         )
         bank_s1_e = per_seed_runs["10A-4_Allostatic_IC_Governor"][0]["e_total_j"]
         live_s1_e = live_seed1_10a4["e_total_j"]
         live_bank_joule_diff_pct = round(100.0 * abs(live_s1_e - bank_s1_e) / max(1e-6, bank_s1_e), 2)
         print(f"[Concordance] Live Seed-1={live_s1_e:.1f}J vs Call-Bank Seed-1={bank_s1_e:.1f}J (diff={live_bank_joule_diff_pct:.2f}%)", flush=True)
-
-        if not skip_mezo:
-            live_seed1_10a5 = run_live_uncached_seed1(
-                "10A-5_ForwardOnly_MeZO_LoRA", host, meter, shock_ctrl, items, bank, meta, seed=seeds[0], enable_mezo=True
-            )
     else:
-        # CPU smoke deterministic concordance & 10A-5 mock summary
+        # CPU smoke deterministic concordance & optional 10A-5 mock summary
         live_seed1_10a4 = dict(per_seed_runs["10A-4_Allostatic_IC_Governor"][0])
         live_seed1_10a4["is_live_uncached_gpu"] = False
         live_bank_joule_diff_pct = 0.0
-        live_seed1_10a5 = dict(per_seed_runs["10A-4_Allostatic_IC_Governor"][0])
-        live_seed1_10a5["arm"] = "10A-5_ForwardOnly_MeZO_LoRA"
-        live_seed1_10a5["mezo_diagnostic"] = {
-            "enabled": True, "mode": "cpu_smoke_stub", "rem_anchor_n": 48,
-            "n_mezo_steps_attempted": 6, "n_rem_accepted": 5, "n_rem_rejected": 1,
-            "offline_readonly_grad_cosine_snr": 0.0,
-        }
+        if not skip_mezo:
+            live_seed1_10a5 = dict(per_seed_runs["10A-4_Allostatic_IC_Governor"][0])
+            live_seed1_10a5["arm"] = "10A-5_ForwardOnly_MeZO_LoRA"
+            live_seed1_10a5["mezo_diagnostic"] = {
+                "enabled": True, "mode": "cpu_smoke_stub", "rem_anchor_n": 48,
+                "n_mezo_steps_attempted": 6, "n_rem_accepted": 5, "n_rem_rejected": 1,
+                "offline_readonly_grad_cosine_snr": 0.0,
+            }
 
     # Aggregate metrics per arm
     arms_agg: dict[str, dict[str, Any]] = {}
@@ -2472,56 +2787,84 @@ def run_stage10a(
         "canary_check_passed": True,
     }
 
-    summary = {
-        "suite": "Stage-10A v2 (Option B): Forward-Only Embodied Allostatic RSP (I_C) & Unlabeled Peer Recognition",
-        "version": "v11.4-candidate-v2",
-        "spec_option": "Option_B_Clean_EmptyRoom_And_50pct_Flaky",
-        "smoke_cpu": smoke_cpu,
-        "drafter_id": drafter_id,
-        "peer_id": peer_id,
-        "k_seeds": k_seeds,
-        "seeds": seeds,
-        "elapsed_min": round((time.time() - t0) / 60.0, 2),
-        "hardware_provenance": hw_prov,
-        "live_vs_callbank_joule_diff_pct": live_bank_joule_diff_pct,
-        "arms_aggregate": arms_agg,
-        "seed_dominance_10a4_vs": seed_dom,
-        "paired_block_bootstrap_holm": boot_raw,
-        "item_mcnemar_frontier_holm": mcn_raw,
-        "survival_margin_sweep": sweep,
-        "live_seed1_10a4": {k: v for k, v in live_seed1_10a4.items() if k != "episode_outcomes"} if live_seed1_10a4 else None,
-        "live_seed1_10a5_mezo": {k: v for k, v in live_seed1_10a5.items() if k != "episode_outcomes"} if live_seed1_10a5 else None,
-        "preregistered_verdict": verdict,
-        "all_primary_pass": all(verdict.values()),
-        "per_seed_runs": {
-            arm: [{k: v for k, v in r.items() if k != "episode_outcomes"} for r in rs]
-            for arm, rs in per_seed_runs.items()
-        },
-    }
-
     tag = "stage10a_v2_smoke_cpu" if smoke_cpu else "stage10a_v2_embodied_ic_silicon"
     out_json = out_dir / f"{tag}_summary.json"
     out_png = out_dir / f"{tag}.png"
-    out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    save_stage10a_plot(summary, out_png)
 
-    print(f"\n=== {summary['suite']} (K={k_seeds}, smoke_cpu={smoke_cpu}, {summary['elapsed_min']} min) ===")
+    def _build_and_save_summary(mezo_obj: dict[str, Any] | None, render_plot: bool = True) -> dict[str, Any]:
+        obj = {
+            "suite": "Stage-10A v2 (Option B): Forward-Only Embodied Allostatic RSP (I_C) & Unlabeled Peer Recognition",
+            "version": "v11.4-candidate-v2",
+            "spec_option": "Option_B_Clean_EmptyRoom_And_50pct_Flaky",
+            "smoke_cpu": smoke_cpu,
+            "drafter_id": drafter_id,
+            "peer_id": peer_id,
+            "k_seeds": k_seeds,
+            "seeds": seeds,
+            "elapsed_min": round((time.time() - t0) / 60.0, 2),
+            "hardware_provenance": hw_prov,
+            "live_vs_callbank_joule_diff_pct": live_bank_joule_diff_pct,
+            "arms_aggregate": arms_agg,
+            "seed_dominance_10a4_vs": seed_dom,
+            "paired_block_bootstrap_holm": boot_raw,
+            "item_mcnemar_frontier_holm": mcn_raw,
+            "survival_margin_sweep": sweep,
+            "live_seed1_10a4": {k: v for k, v in live_seed1_10a4.items() if k != "episode_outcomes"} if live_seed1_10a4 else None,
+            "live_seed1_10a5_mezo": {k: v for k, v in mezo_obj.items() if k != "episode_outcomes"} if mezo_obj else None,
+            "preregistered_verdict": verdict,
+            "all_primary_pass": all(verdict.values()),
+            "per_seed_runs": {
+                arm: [{k: v for k, v in r.items() if k != "episode_outcomes"} for r in rs]
+                for arm, rs in per_seed_runs.items()
+            },
+        }
+        _atomic_write_json(out_json, obj)
+        if render_plot:
+            save_stage10a_plot(obj, out_png)
+        return obj
+
+    # Persist ALL 15/15 primary results + 4-panel PNG IMMEDIATELY after Live 10A-4 (before optional 10A-5 MeZO!)
+    summary = _build_and_save_summary(live_seed1_10a5, render_plot=True)
+
+    print(f"\n=== {summary['suite']} (K={k_seeds}, smoke_cpu={smoke_cpu}, {summary['elapsed_min']} min) ===", flush=True)
     hdr = f"{'Arm':30s} | {'Surv%':5s} | {'Viab%':5s} | {'I_C/kJ':7s} | {'dC(l2)':6s} | {'E_tot':7s} | {'E_surp':7s} | {'ARC%':5s} | {'Front%':6s} | {'RW%':5s} | {'P1_LP%':6s} | {'P2_LP%':6s}"
-    print(hdr)
-    print("-" * len(hdr))
+    print(hdr, flush=True)
+    print("-" * len(hdr), flush=True)
     for a in ARMS_10A:
         r = arms_agg[a]
         print(
             f"{a:30s} | {r['survival_pct']:5.1f} | {r['viable_pct']:5.1f} | {r['ic_per_kj_mean']:7.4f} | "
             f"{r['delta_c_lam2_mean']:6.1f} | {r['e_total_j_mean']:7.0f} | {r['e_surplus_j_mean']:7.0f} | "
             f"{r['acc_arc_mean']:5.1f} | {r['acc_frontier_mean']:6.2f} | {r['rate_rw_pooled_pct']:5.2f} | "
-            f"{r['p1_live_peer_pct_mean']:6.1f} | {r['p2_live_peer_pct_mean']:6.1f}"
+            f"{r['p1_live_peer_pct_mean']:6.1f} | {r['p2_live_peer_pct_mean']:6.1f}",
+            flush=True,
         )
-    print("\nPreregistered Verdict:")
+    print("\nPreregistered Verdict:", flush=True)
     for k, v in verdict.items():
-        print(f"  [{'PASS' if v else 'FAIL'}] {k}")
-    print(f"ALL PRIMARY PASS: {summary['all_primary_pass']}")
-    print(f"Saved JSON -> {out_json}\nSaved PNG  -> {out_png}")
+        print(f"  [{'PASS' if v else 'FAIL'}] {k}", flush=True)
+    print(f"ALL PRIMARY PASS: {summary['all_primary_pass']}", flush=True)
+    print(f"Saved Primary JSON -> {out_json}\nSaved Primary PNG  -> {out_png}", flush=True)
+
+    # Optional Stage 4: Live 10A-5 Forward-Only MeZO LoRA Diagnostic (checkpointed every 10 episodes; bs=1 zero-OOM)
+    if (not smoke_cpu) and (host is not None) and (not skip_mezo):
+        ckpt_10a5 = out_dir / f"stage10a_v2_live_10a5_s{seeds[0]}_ckpt.json"
+        live_seed1_10a5 = run_live_uncached_seed1(
+            "10A-5_ForwardOnly_MeZO_LoRA",
+            host,
+            meter,
+            shock_ctrl,
+            items,
+            bank,
+            meta,
+            seed=seeds[0],
+            enable_mezo=True,
+            ckpt_path=ckpt_10a5,
+            ckpt_every=10,
+        )
+        summary = _build_and_save_summary(live_seed1_10a5, render_plot=False)
+        print(f"[10A-5 MeZO Complete] Updated JSON -> {out_json}", flush=True)
+        print("10A-5 MeZO Diagnostic:", json.dumps(live_seed1_10a5.get("mezo_diagnostic"), indent=2), flush=True)
+
     return summary
 
 

@@ -746,24 +746,83 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
     ):
         assert forbidden not in gov_src, f"DG-31 / zero-clock leak in AllostaticICGovernor: {forbidden}"
 
-    # 5. Stage-10A v2 CPU Smoke end-to-end verification (all 15 preregistered checks + 4-panel PNG)
-    smoke_res = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=20001, out_dir=tmp_path)
+    # 5. Bit-exact JSON checkpoint round-trip for AllostaticICGovernor & UnlabeledChannelBandit
+    from stage10.stage10a_embodied_ic_silicon import Call1Observation
+    gov_ref = AllostaticICGovernor("10A-4_Allostatic_IC_Governor", e1_bar=850.0, b0=51000.0, r_charge=10625.0, seed=7001)
+    gov_split = AllostaticICGovernor("10A-4_Allostatic_IC_Governor", e1_bar=850.0, b0=51000.0, r_charge=10625.0, seed=7001)
+    for step_i in range(40):
+        vk = ("no_exec", "exec_code", "exec_math", "exec_math")[step_i % 4]
+        ctr = ObservableContract(step_i, vk, 180 + step_i)
+        j_val = 850.0 * (2.2 if step_i >= 24 else 1.0)
+        c1_obs = Call1Observation("ans", 200, j_val, 1.0, -0.15, (step_i % 3 == 0), 42.0, "ok")
+        gov_ref.observe_call1_energy(ctr, c1_obs)
+        d_ref, ch_ref = gov_ref.decide_peer_query(ctr, c1_obs)
+        if d_ref:
+            gov_ref.charge_surplus(620.0)
+            gov_ref.bandit.update(ch_ref, verified_repair=(ch_ref == 1), exec_or_arbiter_fail=(ch_ref != 1), rel_joules=0.73, episode_idx=step_i)
+        if step_i < 20:
+            gov_split.observe_call1_energy(ctr, c1_obs)
+            d_sp, ch_sp = gov_split.decide_peer_query(ctr, c1_obs)
+            if d_sp:
+                gov_split.charge_surplus(620.0)
+                gov_split.bandit.update(ch_sp, verified_repair=(ch_sp == 1), exec_or_arbiter_fail=(ch_sp != 1), rel_joules=0.73, episode_idx=step_i)
+            if step_i == 19:
+                # Round-trip through JSON string into a brand-new governor instance
+                snap_txt = json.dumps(gov_split.export_state())
+                gov_split = AllostaticICGovernor("10A-4_Allostatic_IC_Governor", e1_bar=1.0, b0=1.0, r_charge=1.0, seed=99999)
+                gov_split.import_state(json.loads(snap_txt))
+        else:
+            gov_split.observe_call1_energy(ctr, c1_obs)
+            d_sp, ch_sp = gov_split.decide_peer_query(ctr, c1_obs)
+            assert (d_sp, ch_sp) == (d_ref, ch_ref), f"Checkpoint resume diverged at t={step_i}"
+            if d_sp:
+                gov_split.charge_surplus(620.0)
+                gov_split.bandit.update(ch_sp, verified_repair=(ch_sp == 1), exec_or_arbiter_fail=(ch_sp != 1), rel_joules=0.73, episode_idx=step_i)
+    assert gov_split.export_state() == gov_ref.export_state()
+
+    # 6. AST zero-OOM MeZO guard: every eval_pairs_nll call inside run_live_uncached_seed1 MUST use batch_size=1
+    s10a_src = (ROOT / "stage10" / "stage10a_embodied_ic_silicon.py").read_text(encoding="utf-8")
+    tree_10a = ast.parse(s10a_src, filename="stage10a_embodied_ic_silicon.py")
+    live_fn = [n for n in ast.walk(tree_10a) if isinstance(n, ast.FunctionDef) and n.name == "run_live_uncached_seed1"]
+    assert len(live_fn) == 1
+    eval_calls = [
+        n for n in ast.walk(live_fn[0])
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "eval_pairs_nll"
+    ]
+    assert len(eval_calls) == 4, f"Expected 4 eval_pairs_nll calls in run_live_uncached_seed1, got {len(eval_calls)}"
+    for call_node in eval_calls:
+        bs_kw = [kw for kw in call_node.keywords if kw.arg == "batch_size"]
+        assert bs_kw and isinstance(bs_kw[0].value, ast.Constant) and bs_kw[0].value.value == 1, (
+            "L4 24GB OOM guard: eval_pairs_nll inside run_live_uncached_seed1 must enforce batch_size=1"
+        )
+
+    # 7. Stage-10A v2 CPU Smoke end-to-end verification (all 15 preregistered checks, --skip-mezo, + 4-panel PNG)
+    smoke_skip = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=20001, skip_mezo=True, out_dir=tmp_path / "skip_mezo")
+    assert smoke_skip["all_primary_pass"] is True
+    assert smoke_skip["live_seed1_10a5_mezo"] is None
+    smoke_res = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=20001, skip_mezo=False, out_dir=tmp_path)
     assert smoke_res["all_primary_pass"] is True
+    assert smoke_res["live_seed1_10a5_mezo"] is not None
     assert smoke_res["arms_aggregate"]["10A-4_Allostatic_IC_Governor"]["viable_pct"] == 100.0
     assert smoke_res["arms_aggregate"]["10A-2_AlwaysOn_MaxCompute"]["survival_pct"] == 0.0
     assert smoke_res["arms_aggregate"]["10A-4b_EmptyRoom_NoLivePeer"]["survival_pct"] == 100.0
     smoke_png = tmp_path / "stage10a_v2_smoke_cpu.png"
     assert smoke_png.exists() and smoke_png.stat().st_size > 10000
 
-    # 6. Notebook 33 stays synchronized with stage10a_embodied_ic_silicon.py
+    # 8. Notebook 33 stays synchronized with stage10a_embodied_ic_silicon.py, streams live logs, and splits 7A/7B
     nb33_p = ROOT / "notebooks" / "33_stage10a_embodied_ic_silicon.ipynb"
     assert nb33_p.exists()
     nb33_obj = json.loads(nb33_p.read_text(encoding="utf-8"))
-    code_joined = "\n".join("".join(c.get("source", [])) for c in nb33_obj["cells"] if c.get("cell_type") == "code")
-    s10a_src = (ROOT / "stage10" / "stage10a_embodied_ic_silicon.py").read_text(encoding="utf-8")
+    nb33_code_cells = ["".join(c.get("source", [])) for c in nb33_obj["cells"] if c.get("cell_type") == "code"]
+    code_joined = "\n".join(nb33_code_cells)
     assert repr(s10a_src) in code_joined, "Notebook 33 out of sync with stage10a_embodied_ic_silicon.py"
+    assert "subprocess.Popen" in code_joined and "run_streaming(" in code_joined
+    assert "'--skip-mezo'" in code_joined
+    for cell_src in nb33_code_cells:
+        if "stage10a_embodied_ic_silicon.py" in cell_src and "write_text" not in cell_src:
+            assert "subprocess.check_call" not in cell_src, "Notebook 33 must stream Stage-10A logs via run_streaming, not check_call"
 
-    # 7. AST Zero-inv/solve/backprop verification inside Benchmark #12D agent loop
+    # 9. AST Zero-inv/solve/backprop verification inside Benchmark #12D agent loop
     b12d_p = ROOT / "benchmarks" / "benchmark_12d_multilayer_eqprop.py"
     tree_12d = ast.parse(b12d_p.read_text(encoding="utf-8"), filename=str(b12d_p))
     agent_fns = [
