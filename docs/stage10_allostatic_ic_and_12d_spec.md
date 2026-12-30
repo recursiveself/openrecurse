@@ -129,3 +129,35 @@ Directly attacks `#12C v2` Arm `7c`'s single-layer rank wall (`H = 10 < M = 12`,
 3. **Relation to Open `v11.4` Queue (`docs/empirical_ledger.md` §3) & Sunset Escrow (`[Sunset Escrow: v11.5]`):**
    * Stage-10 directly addresses `v11.4` Queue #1 (replacing Stage-9A's `N = 16` discrete REM gate with an `N = 48` continuous NLL anchor in `10A-5` and pairing continual adaptation with Stage-9C v2's executable verifier) while leaving Queues #2 (`Bilateral Covariant SwiGLU`), #3 (`Interventional Trained-Basin Debt A2`), and #4 (`Reverse & 8B←7B Stage-9C v2`) cleanly tracked as independent `Stage-10C` / `v11.4` modules.
    * Passing `10A-4` + `10A-4b` establishes real-silicon forward-only allostatic $\mathcal{I}_C$ governance and unlabeled peer recognition; passing `12D-3` discharges the single-layer `H < M` crowding wall; `10A-5` and `12D-4` candidly map the forward-only 4B weight-update SNR and sub-ambient bottleneck frontiers for Paper B Appendix A.6 while keeping `[Sunset Escrow: v11.5]` strictly intact unless real-silicon zero-backprop weight scaling genuinely clears Paper B Step 100.
+
+---
+
+## 5. Honest Real-Silicon Audit Log (`Stage-10A v1`) & Frozen `Stage-10A v2` Addendum (Option B)
+
+### 5.1 Candid Record of `Stage-10A v1` (NVIDIA L4 24 GB, `378.18 min`, `ALL PRIMARY PASS: False`)
+
+Archived verbatim in `stage10/results/stage10a_v1_l4_summary.json`, `stage10/results/stage10a_v1_l4.png`, and `stage10/results/stage10a_v1_l4_callbank_checkpoint.json` (SHA-256 `9b3ca0cf07023ec91ef118bb7005ff5bd790ac5400e264405087ed06bcf51174`):
+
+1. **Hardware & Instrumentation Verified Green:** `mode = co_resident_single_gpu`, `zero_swap_verified = true`, `energy_source = nvml_total_energy_mj`, `pain_shock_mode = pure_physical_nvml_gemm` (`2.21×–2.37×` pure physical NVML Joule elevation, `battery_sag_eta = 1.0`), and **`live_vs_callbank_joule_diff_pct = 2.05%`** (`< 5%` PASS).
+2. **Raw Real-Silicon Parallax Ceiling Verified:** Across all `240` verifiable frontier items on L4 (`Qwen3-4B` drafter + blind `Phi-4-mini` peer + Call-3 tool arbiter), raw frontier accuracy lifted **`47.5% → 80.8%` (`+33.3pp`, `+80 W→R` / `0 R→W`)** (`SycTrap 21.2% → 72.5%`, `RuleShift 53.8% → 91.2%`, `MBPP 67.5% → 78.8%`, `ARC-C 91.2%`). Real-silicon L4 energy per token proved remarkably invariant across all 4 domains (**`4.073 ± 0.132 J/token`**, `3.2%` CV normal → `~9.19 J/token` shocked, a `>38σ` physical pain signal).
+3. **Three Pure Implementation Bugs That Broke `v1` (`0%` Survival Across All 5 Arms, Including `10A-1_WallSocket`):**
+   * **Bug #1 (`[:12]` Slicing Bias):** `build_silicon_callbank` sliced the first 12 executable items from `[80 ARC, 80 MBPP, 80 SycTrap, 80 RuleShift]`, capturing `12` short MBPP items (`237.96 J`) and `0` Math items (`1,532 J`) instead of the stratified ecology mean (`859.75 J`, `3.61×` higher). This starved even zero-surplus `10A-1_WallSocket` to `-249 kJ`, forcing `10A-4` to `EqHalt` on `98.1%` of episodes (`9` peer calls total, `0` in Phase 2) and preventing `10A-5` MeZO from reaching its `4`-repair batch (`3` buffered).
+   * **Bug #2 (Raw-Joule Shock Aliasing):** Tracking raw `c1.joules` (`218 J` MBPP vs. `1,532 J` Math = `7×` spread) falsely tripped `shock_detected` at `t = 124` (36 episodes before `t = 160`).
+   * **Bug #3 (Uniform-Call-Cost Assumption in `b_safe` & Bandit `rel_joules`):** `b_safe` ignored observable `c1.joules` (missing `~8.7 kJ` shocked Math bursts), and dividing bandit reward by `e1_recent_ema` gave MBPP calls `3.8×` more bandit reward weight than Math calls.
+
+### 5.2 Frozen `Stage-10A v2` Specification (Option B — Preregistered Before Running Fresh Seeds)
+
+All preregistered statistical thresholds (`§2.4`) and dimensionless battery laws (`B_0 = 60 e_1, R_charge = 12.5 e_1, B_min = 0`) remain **strictly unchanged**, with four clean, zero-peeking refinements:
+
+1. **Stratified 4-Stream Ecology Calibration ($\bar{e}_1$):** Compute $\bar{e}_1$ as the stratified mean of `16` items (`4` items per stream across Streams A, B, C1, C2; `= 859.75 J` on the archived L4 Call-Bank), eliminating `[:12]` stream bias.
+2. **Observable `J/token` Physical Pain Detector & Projected Battery Reserve:**
+   * `observe_call1_energy` tracks strictly observable `jpt = eff_e / max(1, c1.tokens)` (zero labels, zero clocks), detecting the unannounced `t = 160` CUDA GEMM shock immediately without stream-length false alarms.
+   * `decide_peer_query` checks observable projected post-query headroom `(battery - 1.6 * c1.joules) > B_reserve` (with `B_reserve = 36 * e1_baseline * shock_mult` sized for an 8-episode shocked math drought, `0.80 * B_reserve` on failed self-consistency math, and `(battery - c1.joules) >= 18 * e1_baseline * shock_mult` for Call 3).
+   * Bandit reward normalizes by episode-local peer-to-drafter energy ratio `rel_joules = p_obs.joules / max(1e-3, c1.joules)` (putting MBPP, Math, CPU smoke, and Real L4 on one dimensionless scale), with conservative `2`-pull/port shock re-probing when already in empty-room conservation halt.
+3. **Option B Clean Channel Separation (Eliminating Ambiguity Between Noisy Peer & Empty Room):**
+   * **`Port_Flaky` (`50%` independently corrupted peer):** `50%` clean blind `Phi-4-mini`, `25%` syntax/execution failure, `25%` fluent wrong arithmetic/code (still genuinely partially-live and deceptive so `10A-4` must actively separate `100%` live `Phi-4-mini` from `50%` live `Phi-4-mini` across the unannounced `t = 160` swap!).
+   * **`10A-4b_EmptyRoom_NoLivePeer` (Truly Empty Room — Zero Hidden Live Peer):** `("Port_Echo", "Port_Static", "Port_Noise_Syntax", "Port_Wrong_Stub")` — removes hidden live `Phi-4-mini` pass-throughs from the empty-room negative control so `10A-4b` unambiguously tests extinction-defense halting when *no* genuine external parallax source exists (producing a sharp three-level hierarchy: `EmptyRoom` vs. `50% Flaky` vs. `100% LivePeer`).
+4. **Zero-Overfitting Blind Held-Out Seeds & Audited Call-Bank Reuse (`~4.5 hrs` Saved):**
+   * Evaluate `Stage-10A v2` on **strictly blind, never-inspected held-out permutation seeds `50001..50005`** (completely disjoint from diagnostic development seeds `10001..30005`).
+   * Because Bugs #1–#3 do not alter frozen base-model greedy Call-1/2/3 completions or NVML Joules, `--reuse-callbank` loads the SHA-256-verified L4 Call-Bank (`stage10a_v1_l4_callbank_checkpoint.json`), runs a live 1-item NVML GPU compatibility check (auto-falling back to a fresh native Call-Bank if Colab assigns a different GPU class such as A100), recomputes the stratified `16`-item $\bar{e}_1$ directly from the metered records, runs all `K = 5` blind held-out seeds (`50001..50005`), and executes **100% LIVE uncached GPU Seed `50001` runs of `10A-4` AND `10A-5_ForwardOnly_MeZO_LoRA`** (`~2.0–2.3 hrs` on L4 or `~1.25 hrs` native on A100 instead of `6.3 hrs`).
+

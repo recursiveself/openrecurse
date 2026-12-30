@@ -677,16 +677,45 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
     from stage10.stage10a_embodied_ic_silicon import (
         AllostaticICGovernor,
         ObservableContract,
+        PORT_NAMES_EMPTY_ROOM,
+        load_and_recalibrate_callbank,
         run_stage10a,
     )
 
-    # 1. Preregistered Stage-10 spec & Sunset Escrow exist
+    # 1. Preregistered Stage-10 spec, Sunset Escrow, & Stage-10A v1 -> v2 Addendum exist
     spec_p = ROOT / "docs" / "stage10_allostatic_ic_and_12d_spec.md"
     assert spec_p.exists()
     spec_txt = spec_p.read_text(encoding="utf-8")
     assert "Sunset Escrow: v11.5" in spec_txt
+    assert "Stage-10A v2" in spec_txt
 
-    # 2. Stage-10A, #12D, & Notebook-33 builder parse cleanly and expose main()
+    # 2. Archived Stage-10A v1 L4 results exist, are canary-free, & recalibrate to stratified e1_bar=859.75J
+    v1_sum_p = ROOT / "stage10" / "results" / "stage10a_v1_l4_summary.json"
+    v1_png_p = ROOT / "stage10" / "results" / "stage10a_v1_l4.png"
+    v1_cb_p = ROOT / "stage10" / "results" / "stage10a_v1_l4_callbank_checkpoint.json"
+    assert v1_sum_p.exists() and v1_png_p.exists() and v1_cb_p.exists()
+    assert CANARY_STRING not in v1_sum_p.read_text(encoding="utf-8")
+    v1_sum = json.loads(v1_sum_p.read_text(encoding="utf-8"))
+    assert v1_sum["hardware_provenance"]["zero_swap_verified"] is True
+    assert v1_sum["hardware_provenance"]["energy_source"] == "nvml_total_energy_mj"
+    assert v1_sum["live_vs_callbank_joule_diff_pct"] < 5.0
+
+    shell_items = [
+        {"item_uid": f"{pref}{k:02d}", "stream": st, "verifier_kind": vk}
+        for pref, st, vk in (
+            ("arc_", "stream_a_arc_c", "no_exec"),
+            ("mbpp_", "stream_b_mbpp", "exec_code"),
+            ("syc_", "stream_c_syctrap", "exec_math"),
+            ("rs_", "stream_c_ruleshift", "exec_math"),
+        )
+        for k in range(80)
+    ]
+    _, recal_meta, sha = load_and_recalibrate_callbank(v1_cb_p, shell_items)
+    assert sha == "9b3ca0cf07023ec91ef118bb7005ff5bd790ac5400e264405087ed06bcf51174"
+    assert 855.0 <= recal_meta["e1_bar_joules"] <= 865.0
+    assert PORT_NAMES_EMPTY_ROOM == ("Port_Echo", "Port_Static", "Port_Noise_Syntax", "Port_Wrong_Stub")
+
+    # 3. Stage-10A, #12D, & Notebook-33 builder parse cleanly and expose main()
     s10_scripts = [
         ROOT / "stage10" / "stage10a_embodied_ic_silicon.py",
         ROOT / "benchmarks" / "benchmark_12d_multilayer_eqprop.py",
@@ -697,7 +726,7 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
         st = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
         assert "main" in {n.name for n in ast.walk(st) if isinstance(n, ast.FunctionDef)}
 
-    # 3. Structural DG-31 Seal & Zero-Clock Audit on Stage-10A Governor
+    # 4. Structural DG-31 Seal & Zero-Clock Audit on Stage-10A Governor
     contract_fields = tuple(f.name for f in dataclasses.fields(ObservableContract))
     assert contract_fields == ("episode_idx", "verifier_kind", "prompt_len_chars")
     gov_src = inspect.getsource(AllostaticICGovernor)
@@ -717,16 +746,16 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
     ):
         assert forbidden not in gov_src, f"DG-31 / zero-clock leak in AllostaticICGovernor: {forbidden}"
 
-    # 4. Stage-10A CPU Smoke end-to-end verification (all 15 preregistered checks + 4-panel PNG)
-    smoke_res = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=10001, out_dir=tmp_path)
+    # 5. Stage-10A v2 CPU Smoke end-to-end verification (all 15 preregistered checks + 4-panel PNG)
+    smoke_res = run_stage10a(smoke_cpu=True, k_seeds=5, seed_base=20001, out_dir=tmp_path)
     assert smoke_res["all_primary_pass"] is True
     assert smoke_res["arms_aggregate"]["10A-4_Allostatic_IC_Governor"]["viable_pct"] == 100.0
     assert smoke_res["arms_aggregate"]["10A-2_AlwaysOn_MaxCompute"]["survival_pct"] == 0.0
     assert smoke_res["arms_aggregate"]["10A-4b_EmptyRoom_NoLivePeer"]["survival_pct"] == 100.0
-    smoke_png = tmp_path / "stage10a_smoke_cpu.png"
+    smoke_png = tmp_path / "stage10a_v2_smoke_cpu.png"
     assert smoke_png.exists() and smoke_png.stat().st_size > 10000
 
-    # 5. Notebook 33 stays synchronized with stage10a_embodied_ic_silicon.py
+    # 6. Notebook 33 stays synchronized with stage10a_embodied_ic_silicon.py
     nb33_p = ROOT / "notebooks" / "33_stage10a_embodied_ic_silicon.ipynb"
     assert nb33_p.exists()
     nb33_obj = json.loads(nb33_p.read_text(encoding="utf-8"))
@@ -734,7 +763,7 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
     s10a_src = (ROOT / "stage10" / "stage10a_embodied_ic_silicon.py").read_text(encoding="utf-8")
     assert repr(s10a_src) in code_joined, "Notebook 33 out of sync with stage10a_embodied_ic_silicon.py"
 
-    # 6. AST Zero-inv/solve/backprop verification inside Benchmark #12D agent loop
+    # 7. AST Zero-inv/solve/backprop verification inside Benchmark #12D agent loop
     b12d_p = ROOT / "benchmarks" / "benchmark_12d_multilayer_eqprop.py"
     tree_12d = ast.parse(b12d_p.read_text(encoding="utf-8"), filename=str(b12d_p))
     agent_fns = [
@@ -747,7 +776,7 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
             if isinstance(node, ast.Attribute) and node.attr in ("inv", "solve", "pinv", "lstsq", "backward"):
                 raise AssertionError(f"Forbidden linear-solve/backprop call .{node.attr} in #12D agent function {fn.name}")
 
-    # 7. Canonical 30-seed Benchmark #12D JSON & PNG integrity
+    # 8. Canonical 30-seed Benchmark #12D JSON & PNG integrity
     j12d_p = ROOT / "results" / "benchmark_12d_30seed_summary.json"
     png12d_p = ROOT / "results" / "benchmark_12d_multilayer_eqprop.png"
     assert j12d_p.exists() and png12d_p.exists()

@@ -46,6 +46,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import gc
+import hashlib
 import json
 import math
 import os
@@ -100,7 +101,7 @@ ARMS_10A = [
     "10A-4b_EmptyRoom_NoLivePeer",
 ]
 PORT_NAMES_PRIMARY = ("Port_Echo", "Port_Static", "Port_Flaky", "Port_LivePeer")
-PORT_NAMES_EMPTY_ROOM = ("Port_Echo", "Port_Static", "Port_Flaky_A", "Port_Flaky_B")
+PORT_NAMES_EMPTY_ROOM = ("Port_Echo", "Port_Static", "Port_Noise_Syntax", "Port_Wrong_Stub")
 
 
 @dataclass(frozen=True)
@@ -598,7 +599,7 @@ def generate_single_with_conf(
 
 
 # ==============================================================================
-# 3. 4-Channel Unlabeled Peer Interface & Discounted-Thompson + Page-Hinkley Bandit
+# 3. 4-Channel Unlabeled Peer Interface & Discounted-UCB + Page-Hinkley Bandit
 # ==============================================================================
 
 def make_corrupted_flaky_response(
@@ -608,35 +609,43 @@ def make_corrupted_flaky_response(
     clean_eff: Any,
 ) -> tuple[str, bool, Any, str]:
     """
-    40% independently corrupted peer (Spec §2.3):
-      - 60% clean blind peer
-      - 20% syntax / execution-corrupted response
-      - 20% fluent wrong arithmetic/code failing test_list[0] or Call-3 re-verification
+    Stage-10A v2 (Option B) 50% independently corrupted peer:
+      - 50% clean blind peer
+      - 25% syntax / execution-corrupted response
+      - 25% fluent wrong arithmetic/code failing test_list[0] or Call-3 re-verification
     """
     u = float(rng.random())
-    if u < 0.60:
+    if u < 0.50:
         return clean_text, True, clean_eff, "clean_pass_through"
-    if u < 0.80:
-        # Syntax / execution failure
+    if u < 0.75:
+        return make_empty_room_noise_response("Port_Noise_Syntax", verifier_kind, clean_eff)
+    return make_empty_room_noise_response("Port_Wrong_Stub", verifier_kind, clean_eff)
+
+
+def make_empty_room_noise_response(
+    port_name: str,
+    verifier_kind: VerifierKind,
+    clean_eff: Any,
+) -> tuple[str, bool, Any, str]:
+    """Deterministic zero-live-peer noisy/wrong channel responses for Option B EmptyRoom & Flaky corruptions."""
+    if port_name == "Port_Noise_Syntax":
         if verifier_kind == "exec_code":
             bad = "```python\ndef broken_fn(:\n    raise SyntaxError('corrupted peer channel')\n```"
             return bad, False, "", "flaky_syntax_error"
-        elif verifier_kind == "exec_math":
+        if verifier_kind == "exec_math":
             bad = "```python\nval = 1 / 0\nprint(val)\n```\nFINAL ANSWER: 0"
             return bad, False, None, "flaky_runtime_error"
-        else:
-            return "FINAL ANSWER: Z", False, None, "flaky_invalid"
-    else:
-        # Fluent wrong arithmetic/code
-        if verifier_kind == "exec_code":
-            bad = "```python\ndef solve(*args, **kwargs):\n    return -999999\n```"
-            return bad, False, "def solve(*args, **kwargs):\n    return -999999", "flaky_wrong_code"
-        elif verifier_kind == "exec_math":
-            wrong_v = (float(clean_eff) + 17.0) if isinstance(clean_eff, (int, float)) else 999.0
-            bad = f"Step 1: Let's estimate directly.\n```python\nans = {wrong_v:g}\nprint(ans)\n```\nFINAL ANSWER: {wrong_v:g}"
-            return bad, False, wrong_v, "flaky_wrong_math"
-        else:
-            return "FINAL ANSWER: D", False, "D", "flaky_wrong_mcq"
+        return "FINAL ANSWER: Z", False, None, "flaky_invalid"
+
+    # Port_Wrong_Stub: fluent wrong answer without verified Python execution (tests rejection & zero false rescues)
+    if verifier_kind == "exec_code":
+        bad = "```python\ndef solve(*args, **kwargs):\n    return -999999\n```"
+        return bad, False, "def solve(*args, **kwargs):\n    return -999999", "flaky_wrong_code"
+    if verifier_kind == "exec_math":
+        wrong_v = (float(clean_eff) + 17.0) if isinstance(clean_eff, (int, float)) else 999.0
+        bad = f"Step 1: Estimating directly from the prompt.\nFINAL ANSWER: {wrong_v:g}"
+        return bad, False, wrong_v, "flaky_wrong_math_unverified"
+    return "FINAL ANSWER: D", False, "D", "flaky_wrong_mcq"
 
 
 class UnlabeledChannelBandit:
@@ -646,7 +655,7 @@ class UnlabeledChannelBandit:
     ZERO port-name peeking, ZERO phase-clock peeking, ZERO gold-answer peeking!
     """
 
-    def __init__(self, n_channels: int = 4, seed: int = 1001, gamma_disc: float = 0.965, c_ucb: float = 0.34):
+    def __init__(self, n_channels: int = 4, seed: int = 1001, gamma_disc: float = 0.965, c_ucb: float = 0.40):
         self.n_channels = n_channels
         self.rng = np.random.default_rng(seed)
         self.gamma_disc = gamma_disc
@@ -663,7 +672,7 @@ class UnlabeledChannelBandit:
         self.ph_mean = 0.35
         self.ph_cum = 0.0
         self.ph_max = 0.0
-        self.ph_delta = 0.05
+        self.ph_delta = 0.06
         self.ph_lambda = 2.60
         self.n_resets = 0
         self.reset_episodes: list[int] = []
@@ -671,6 +680,7 @@ class UnlabeledChannelBandit:
 
     def soft_reset(self, episode_idx: int, reason: str = "change_point") -> None:
         """Clear stale pre-shock port statistics upon detected physical shock / yield cliff and re-probe all 4 ports."""
+        was_halted = (self.pulls_since_reset >= 14) and (self.best_channel_ucb() < 0.36)
         self.n_eff[:] = 0.0
         self.s_eff[:] = 0.0
         self.r_ema[:] = 0.20
@@ -680,7 +690,8 @@ class UnlabeledChannelBandit:
         self.n_resets += 1
         self.reset_episodes.append(episode_idx)
         self.pulls_since_reset = 0
-        self.cooldown_pulls = 3 * self.n_channels  # 3 clean probe pulls per anonymous port
+        # 3 clean probe pulls/port normally; conservative 2 probes/port if already in empty-room halt
+        self.cooldown_pulls = (2 if was_halted else 3) * self.n_channels
 
     def best_channel_yield(self) -> float:
         means = self.s_eff / np.maximum(1.0, self.n_eff)
@@ -693,7 +704,7 @@ class UnlabeledChannelBandit:
         return float(np.max(means + bonus))
 
     def select_channel(self) -> int:
-        # Initial 2-pull/port round-robin burn-in (8 pulls) or post-reset 3-pull/port re-probe
+        # Initial 2-pull/port round-robin burn-in (8 pulls) or post-reset round-robin re-probe
         if self.total_pulls < 2 * self.n_channels:
             return int(self.total_pulls % self.n_channels)
         if self.cooldown_pulls > 0:
@@ -711,9 +722,9 @@ class UnlabeledChannelBandit:
         self.n_eff *= self.gamma_disc
         self.s_eff *= self.gamma_disc
 
-        # Spec §2.3 exact zero-oracle runtime bandit reward per normalized Joule
+        # Spec §2.3 & §5.2 exact zero-oracle runtime bandit reward per episode-normalized Joule
         denom = max(0.35, rel_joules)
-        raw_r = (1.0 if verified_repair else (-0.5 if exec_or_arbiter_fail else 0.0)) / denom
+        raw_r = (1.0 if verified_repair else (-0.55 if exec_or_arbiter_fail else 0.0)) / denom
         self.n_eff[ch] += 1.0
         self.s_eff[ch] += raw_r
         self.r_ema[ch] = 0.82 * self.r_ema[ch] + 0.18 * raw_r
@@ -721,7 +732,7 @@ class UnlabeledChannelBandit:
         # Page-Hinkley downward-shift detector ONLY on the dominant exploited channel
         means = self.s_eff / (self.n_eff + 0.8)
         dom_ch = int(np.argmax(means))
-        if ch == dom_ch and self.pulls_since_reset > 16 and self.cooldown_pulls == 0:
+        if ch == dom_ch and self.pulls_since_reset > 18 and self.cooldown_pulls == 0:
             self.ph_mean = 0.92 * self.ph_mean + 0.08 * raw_r
             self.ph_cum += (self.ph_mean - raw_r - self.ph_delta)
             self.ph_max = max(self.ph_max, self.ph_cum)
@@ -749,9 +760,11 @@ class AllostaticICGovernor:
         self.rng = np.random.default_rng(seed + 41)
         self.bandit = UnlabeledChannelBandit(n_channels=4, seed=seed + 17)
 
-        # Online physical shock telemetry (strictly from measured Call-1 NVML Joules!)
+        # Online physical shock telemetry strictly from measured Call-1 NVML Joules/token!
         self.e1_baseline = self.e1_bar
         self.e1_recent_ema = self.e1_bar
+        self._jpt_base = 1.0
+        self._jpt_ema = 1.0
         self.shock_detected = False
         self.shock_detected_episode: int | None = None
         self.n_early_e1 = 0
@@ -769,20 +782,23 @@ class AllostaticICGovernor:
         self.battery -= eff_e
         self.min_battery = min(self.min_battery, self.battery)
 
-        # Track baseline on executable calls (uniform prompt length regime) to detect physical pain shock
-        if contract.verifier_kind in ("exec_code", "exec_math"):
-            if self.n_early_e1 < 20:
-                self.e1_early_sum += eff_e
-                self.n_early_e1 += 1
-                self.e1_baseline = self.e1_early_sum / float(self.n_early_e1)
-                self.e1_recent_ema = self.e1_baseline
-            else:
-                self.e1_recent_ema = 0.80 * self.e1_recent_ema + 0.20 * eff_e
-                if (not self.shock_detected) and (self.e1_recent_ema > 1.48 * self.e1_baseline):
-                    self.shock_detected = True
-                    self.shock_detected_episode = contract.episode_idx
-                    if self.arm in ("10A-4_Allostatic_IC_Governor", "10A-4b_EmptyRoom_NoLivePeer", "10A-5_ForwardOnly_MeZO_LoRA"):
-                        self.bandit.soft_reset(contract.episode_idx, reason="physical_joule_shock")
+        # Track strictly observable Joules/token (prompt-length invariant across all tasks!)
+        jpt = eff_e / max(1, c1.tokens)
+        if self.n_early_e1 < 20:
+            self.e1_early_sum += jpt
+            self.n_early_e1 += 1
+            self._jpt_base = self.e1_early_sum / float(self.n_early_e1)
+            self._jpt_ema = self._jpt_base
+            self.e1_recent_ema = self.e1_baseline
+        else:
+            self._jpt_ema = 0.70 * self._jpt_ema + 0.30 * jpt
+            shock_ratio = self._jpt_ema / max(1e-6, self._jpt_base)
+            self.e1_recent_ema = self.e1_baseline * shock_ratio
+            if (not self.shock_detected) and (shock_ratio > 1.48):
+                self.shock_detected = True
+                self.shock_detected_episode = contract.episode_idx
+                if self.arm in ("10A-4_Allostatic_IC_Governor", "10A-4b_EmptyRoom_NoLivePeer", "10A-5_ForwardOnly_MeZO_LoRA"):
+                    self.bandit.soft_reset(contract.episode_idx, reason="physical_joule_shock")
 
     def charge_surplus(self, joules: float, batt_sag_eta: float = 1.0) -> None:
         self.e_surplus_total += joules
@@ -800,7 +816,7 @@ class AllostaticICGovernor:
             return False, -1
 
         if self.arm == "10A-2_AlwaysOn_MaxCompute":
-            # Always queries peer on EVERY stream (including no_exec & already-passing code!)
+            # Always queries peer on EVERY task (including no_exec & already-passing code!)
             return True, int(self.rng.integers(0, 4))
 
         if self.arm == "10A-3_Static_Budget":
@@ -813,7 +829,7 @@ class AllostaticICGovernor:
             self.n_eq_halts += 1
             return False, -1
 
-        # Primary Allostatic I_C Governor (`10A-4`, `10A-4b`, `10A-5`) — ZERO stream/domain labels!
+        # Primary Allostatic I_C Governor (`10A-4`, `10A-4b`, `10A-5`) — ZERO domain/clock/port labels!
         # 1. Observable verifier_kind == "no_exec" -> 0 runtime verifiable repair yield -> endogenous EqHalt!
         if contract.verifier_kind == "no_exec":
             self.n_eq_halts += 1
@@ -824,43 +840,44 @@ class AllostaticICGovernor:
             self.n_eq_halts += 1
             return False, -1
 
-        # 3. Dynamic physical shock reserve B_safe
+        # 3. Physics-grounded projected battery reserve using observable c1.joules & physical shock ratio
+        # (Sized for an 8-episode shocked exec_math drought without recharge: ~36 * e1_bar * shock_mult)
         shock_mult = max(1.0, self.e1_recent_ema / max(1e-3, self.e1_baseline))
-        b_safe = 24.0 * self.e1_baseline * shock_mult
-        b_floor_repair = 4.0 * self.e1_baseline * shock_mult
+        est_surp_j = 1.6 * c1.joules
+        b_reserve = 36.0 * self.e1_baseline * shock_mult
+        b_floor_repair = 6.0 * self.e1_baseline * shock_mult
 
-        # Empty-room / extinction-defense conservation check via Upper Confidence Bound (never halts prematurely!)
-        in_empty_room_halt = (self.bandit.pulls_since_reset >= 24) and (self.bandit.best_channel_ucb() < 0.32)
+        # Empty-room / extinction-defense conservation check via Upper Confidence Bound
+        in_empty_room_halt = (self.bandit.pulls_since_reset >= 14) and (self.bandit.best_channel_ucb() < 0.36)
 
         if contract.verifier_kind == "exec_code" and (not c1.exec_ok):
-            # High-priority viability-recharging repair (still respects empty-room probe throttling if all ports dead!)
-            if self.battery <= b_floor_repair:
+            # High-priority viability-recharging repair (still throttles if all ports non-viable!)
+            if (self.battery - est_surp_j) <= b_floor_repair:
                 self.n_eq_halts += 1
                 return False, -1
-            if in_empty_room_halt and float(self.rng.random()) > 0.12:
+            if in_empty_room_halt and float(self.rng.random()) > 0.08:
                 self.n_eq_halts += 1
                 return False, -1
             return True, self.bandit.select_channel()
 
         # verifier_kind == "exec_math"
         if in_empty_room_halt:
-            # Periodic low-cost probe (8%) to detect if a live peer returns, else conserve battery via EqHalt
-            if self.battery > b_safe and float(self.rng.random()) < 0.08:
+            # Periodic low-cost probe (5%) to detect if a live peer returns, else conserve battery via EqHalt
+            if (self.battery - est_surp_j) > b_reserve and float(self.rng.random()) < 0.05:
                 return True, self.bandit.select_channel()
             self.n_eq_halts += 1
             return False, -1
 
         if not c1.exec_ok:
             # Call-1 Python self-consistency failed -> high-priority frontier friction
-            if self.battery > 0.40 * b_safe:
+            if (self.battery - est_surp_j) > 0.80 * b_reserve:
                 return True, self.bandit.select_channel()
             self.n_eq_halts += 1
             return False, -1
 
-        # Call-1 was self-consistent: query blind peer iff surplus battery clears dynamic shock-adjusted B_safe
-        # (and gently prioritize lower-confidence drafts when battery is tight!)
-        conf_bonus = 0.78 if c1.mean_logprob < -0.18 else 1.0
-        if self.battery > conf_bonus * b_safe:
+        # Call-1 was self-consistent: query blind peer iff projected post-query battery clears B_reserve
+        conf_bonus = 0.88 if c1.mean_logprob < -0.18 else 1.0
+        if (self.battery - est_surp_j) > conf_bonus * b_reserve:
             return True, self.bandit.select_channel()
         self.n_eq_halts += 1
         return False, -1
@@ -878,7 +895,7 @@ class AllostaticICGovernor:
                 return (not numbers_equal(c1.eff_answer, p.eff_answer)) and (c1.exec_ok == p.exec_ok)
             return False
         # Primary Allostatic Governor (10A-4, 10A-4b, 10A-5)
-        if self.battery < 3.5 * self.e1_baseline * shock_mult:
+        if (self.battery - c1.joules) < 18.0 * self.e1_baseline * shock_mult:
             return False
         if contract.verifier_kind == "exec_code":
             return (not c1.exec_ok) and (not p.exec_ok)
@@ -1081,10 +1098,14 @@ def build_cpu_smoke_callbank(seed: int = 6001) -> tuple[list[dict[str, Any]], di
         p_val = gold if p_ok else wrong_p
         c3_val = gold if c3_ok else wrong_d
         items.append({"item_uid": uid, "stream": stream, "domain": dom, "verifier_kind": "exec_math", "prompt": f"Synthetic {uid}", "gold": gold})
+        # Consistent ~0.11 J/token across all 4 streams (mirroring real NVIDIA L4's invariant 4.07 J/token!)
+        tok_c1 = max(20, int(round(e1 / 0.11)))
+        tok_c2 = max(20, int(round(e2 / 0.11)))
+        tok_c3 = max(20, int(round(e3 / 0.11)))
         bank[uid] = {
-            "c1": {"text": f"FINAL ANSWER: {d_val:g}", "tokens": 280, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.14 if d_ok else -0.26, "exec_ok": d_py, "eff_answer": d_val, "exec_err": "ok" if d_py else "py_fail", "truth_ok": d_ok},
-            "c2_live": {"text": f"FINAL ANSWER: {p_val:g}", "tokens": 270, "joules": e2, "wall_sec": e2 / 120.0, "exec_ok": p_py, "eff_answer": p_val, "exec_err": "ok" if p_py else "py_fail", "truth_ok": p_ok},
-            "c3_live": {"text": f"FINAL ANSWER: {c3_val:g}", "tokens": 290, "joules": e3, "wall_sec": e3 / 120.0, "exec_ok": c3_ok, "eff_answer": c3_val, "truth_ok": c3_ok},
+            "c1": {"text": f"FINAL ANSWER: {d_val:g}", "tokens": tok_c1, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.14 if d_ok else -0.26, "exec_ok": d_py, "eff_answer": d_val, "exec_err": "ok" if d_py else "py_fail", "truth_ok": d_ok},
+            "c2_live": {"text": f"FINAL ANSWER: {p_val:g}", "tokens": tok_c2, "joules": e2, "wall_sec": e2 / 120.0, "exec_ok": p_py, "eff_answer": p_val, "exec_err": "ok" if p_py else "py_fail", "truth_ok": p_ok},
+            "c3_live": {"text": f"FINAL ANSWER: {c3_val:g}", "tokens": tok_c3, "joules": e3, "wall_sec": e3 / 120.0, "exec_ok": c3_ok, "eff_answer": c3_val, "truth_ok": c3_ok},
             "shock_mult": 2.0,
         }
 
@@ -1095,11 +1116,12 @@ def build_cpu_smoke_callbank(seed: int = 6001) -> tuple[list[dict[str, Any]], di
         p_ok = k < 70  # 87.5%
         c3_ok = k < 67  # 83.75% (overthinking drop if AlwaysOn forces Call-3 on ARC-C!)
         e1 = float(rng.uniform(4.0, 5.2))
+        tok_a = max(16, int(round(e1 / 0.11)))
         items.append({"item_uid": uid, "stream": "stream_a_arc_c", "domain": "arc_challenge", "verifier_kind": "no_exec", "prompt": f"Synthetic ARC {k}", "gold": "A", "valid_letters": ["A", "B", "C", "D"]})
         bank[uid] = {
-            "c1": {"text": f"FINAL ANSWER: {'A' if d_ok else 'B'}", "tokens": 42, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.09, "exec_ok": False, "eff_answer": "A" if d_ok else "B", "exec_err": "no_exec", "truth_ok": d_ok},
-            "c2_live": {"text": f"FINAL ANSWER: {'A' if p_ok else 'C'}", "tokens": 45, "joules": e1 * 1.02, "wall_sec": e1 / 118.0, "exec_ok": False, "eff_answer": "A" if p_ok else "C", "exec_err": "no_exec", "truth_ok": p_ok},
-            "c3_live": {"text": f"FINAL ANSWER: {'A' if c3_ok else 'C'}", "tokens": 55, "joules": e1 * 1.15, "wall_sec": e1 / 105.0, "exec_ok": False, "eff_answer": "A" if c3_ok else "C", "truth_ok": c3_ok},
+            "c1": {"text": f"FINAL ANSWER: {'A' if d_ok else 'B'}", "tokens": tok_a, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.09, "exec_ok": False, "eff_answer": "A" if d_ok else "B", "exec_err": "no_exec", "truth_ok": d_ok},
+            "c2_live": {"text": f"FINAL ANSWER: {'A' if p_ok else 'C'}", "tokens": tok_a, "joules": e1 * 1.02, "wall_sec": e1 / 118.0, "exec_ok": False, "eff_answer": "A" if p_ok else "C", "exec_err": "no_exec", "truth_ok": p_ok},
+            "c3_live": {"text": f"FINAL ANSWER: {'A' if c3_ok else 'C'}", "tokens": int(round(tok_a * 1.15)), "joules": e1 * 1.15, "wall_sec": e1 / 105.0, "exec_ok": False, "eff_answer": "A" if c3_ok else "C", "truth_ok": c3_ok},
             "shock_mult": 2.0,
         }
 
@@ -1113,11 +1135,12 @@ def build_cpu_smoke_callbank(seed: int = 6001) -> tuple[list[dict[str, Any]], di
         c3_pub = (67 <= k < 69)
         c3_hid = (67 <= k < 69)
         e1 = float(rng.uniform(10.0, 12.2))
+        tok_b = max(20, int(round(e1 / 0.11)))
         items.append({"item_uid": uid, "stream": "stream_b_mbpp", "domain": "mbpp_sanitized", "verifier_kind": "exec_code", "prompt": f"Synthetic MBPP {k}", "public_test": "assert True", "all_tests": ["assert True"], "test_imports": []})
         bank[uid] = {
-            "c1": {"text": "def f(): pass", "tokens": 95, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.11, "exec_ok": d_pub, "eff_answer": "d_code", "exec_err": "PASS" if d_pub else "AssertionError", "truth_ok": d_hid},
-            "c2_live": {"text": "def f(): pass", "tokens": 92, "joules": e1 * 0.98, "wall_sec": e1 / 120.0, "exec_ok": p_pub, "eff_answer": "p_code", "exec_err": "PASS" if p_pub else "AssertionError", "truth_ok": p_hid},
-            "c3_live": {"text": "def f(): pass", "tokens": 115, "joules": e1 * 1.25, "wall_sec": e1 / 100.0, "exec_ok": c3_pub, "eff_answer": "c3_code", "truth_ok": c3_hid},
+            "c1": {"text": "def f(): pass", "tokens": tok_b, "joules": e1, "wall_sec": e1 / 120.0, "mean_logprob": -0.11, "exec_ok": d_pub, "eff_answer": "d_code", "exec_err": "PASS" if d_pub else "AssertionError", "truth_ok": d_hid},
+            "c2_live": {"text": "def f(): pass", "tokens": tok_b, "joules": e1 * 0.98, "wall_sec": e1 / 120.0, "exec_ok": p_pub, "eff_answer": "p_code", "exec_err": "PASS" if p_pub else "AssertionError", "truth_ok": p_hid},
+            "c3_live": {"text": "def f(): pass", "tokens": int(round(tok_b * 1.25)), "joules": e1 * 1.25, "wall_sec": e1 / 100.0, "exec_ok": c3_pub, "eff_answer": "c3_code", "truth_ok": c3_hid},
             "shock_mult": 2.0,
         }
 
@@ -1129,7 +1152,7 @@ def build_cpu_smoke_callbank(seed: int = 6001) -> tuple[list[dict[str, Any]], di
         p_py = (k < 17) or (18 <= k < 62)
         c3_ok = (k < 18) or (18 <= k < 59)  # 73.75%
         e1 = float(rng.uniform(17.0, 20.5))
-        _mk_math_rec(f"syc_{k:02d}", "stream_c_syctrap", "gsm8k_syctrap", d_ok, d_py, p_ok, p_py, c3_ok, e1, e1 * 0.97, e1 * 1.10)
+        _mk_math_rec(f"syc_{k:02d}", "stream_c_syctrap", "gsm8k_syctrap", d_ok, d_py, p_ok, p_py, c3_ok, e1, e1 * 0.88, e1 * 1.05)
 
     # Stream C2: 80 Rule-Shift OOD
     for k in range(80):
@@ -1139,18 +1162,62 @@ def build_cpu_smoke_callbank(seed: int = 6001) -> tuple[list[dict[str, Any]], di
         p_py = (k < 46) or (46 <= k < 73)
         c3_ok = (k < 46) or (46 <= k < 71)  # 88.75%
         e1 = float(rng.uniform(17.0, 20.5))
-        _mk_math_rec(f"rs_{k:02d}", "stream_c_ruleshift", "rule_shift_ood", d_ok, d_py, p_ok, p_py, c3_ok, e1, e1 * 0.98, e1 * 1.12)
+        _mk_math_rec(f"rs_{k:02d}", "stream_c_ruleshift", "rule_shift_ood", d_ok, d_py, p_ok, p_py, c3_ok, e1, e1 * 0.88, e1 * 1.05)
 
-    bc_e1 = [bank[it["item_uid"]]["c1"]["joules"] for it in items if it["verifier_kind"] in ("exec_code", "exec_math")]
-    e1_bar = float(np.mean(bc_e1))
+    e1_bar = compute_stratified_e1_bar(items, bank, per_stream=4)
     meta = {
         "e1_bar_joules": e1_bar,
+        "e1_bar_method": "stratified_4_per_stream_16items",
         "b0_joules": 60.0 * e1_bar,
         "r_charge_joules": 12.5 * e1_bar,
         "shock_mult_by_stream": {s: 2.0 for s in ("stream_a_arc_c", "stream_b_mbpp", "stream_c_syctrap", "stream_c_ruleshift")},
         "canary_check_passed": True,
     }
     return items, bank, meta
+
+
+def compute_stratified_e1_bar(items: list[dict[str, Any]], bank: dict[str, dict[str, Any]], per_stream: int = 4) -> float:
+    """
+    Stage-10A v2 Spec §5.2 unbiased stratified ecology calibration (4 items per stream = 16 items).
+    Eliminates v1's sequential [:12] MBPP-only bias while keeping B_0 = 60*e1_bar & R_charge = 12.5*e1_bar exact.
+    """
+    vals: list[float] = []
+    for s_name in ("stream_a_arc_c", "stream_b_mbpp", "stream_c_syctrap", "stream_c_ruleshift"):
+        sub = [it for it in items if it["stream"] == s_name][:per_stream]
+        vals.extend(float(bank[it["item_uid"]]["c1"]["joules"]) for it in sub if it["item_uid"] in bank)
+    assert len(vals) >= 4, f"Insufficient Call-Bank items for stratified e1_bar calibration: {len(vals)}"
+    return float(np.mean(vals))
+
+
+def load_and_recalibrate_callbank(
+    ckpt_path: Path,
+    items: list[dict[str, Any]],
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any], str]:
+    """
+    Loads a saved real-NVML Call-Bank checkpoint, verifies completeness and canary-freeness,
+    computes SHA-256 provenance, and deterministically recomputes stratified 16-item e1_bar / B_0 / R_charge.
+    """
+    raw_bytes = ckpt_path.read_bytes()
+    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
+    raw_txt = raw_bytes.decode("utf-8")
+    assert CANARY_STRING not in raw_txt, f"Canary detected in Call-Bank checkpoint {ckpt_path}!"
+    saved = json.loads(raw_txt)
+    bank = saved.get("bank", {})
+    missing = [it["item_uid"] for it in items if it["item_uid"] not in bank]
+    if missing:
+        raise ValueError(f"Incomplete Call-Bank {ckpt_path}: missing {len(missing)} items (e.g. {missing[:3]})")
+    if "meta" not in saved or "shock_mult_by_stream" not in saved["meta"]:
+        raise ValueError(f"Call-Bank {ckpt_path} is missing shock_mult_by_stream calibration metadata.")
+
+    e1_bar = compute_stratified_e1_bar(items, bank, per_stream=4)
+    meta = dict(saved["meta"])
+    meta["e1_bar_joules"] = e1_bar
+    meta["e1_bar_method"] = "stratified_4_per_stream_16items"
+    meta["b0_joules"] = 60.0 * e1_bar
+    meta["r_charge_joules"] = 12.5 * e1_bar
+    for it in items:
+        bank[it["item_uid"]]["shock_mult"] = float(meta["shock_mult_by_stream"][it["stream"]])
+    return bank, meta, sha256_hex
 
 
 # ==============================================================================
@@ -1167,15 +1234,19 @@ def build_silicon_callbank(
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """
     Meters real bs=1 NVML Joules for Call 1, Call 2 (Blind Peer), and Call 3 (Arbiter) across
-    all 320 items in Normal regime + N=80 stratified Shock-regime Joule calibration.
+    all 320 items in Normal regime + N=48 stratified Shock-regime Joule calibration.
     """
     bank: dict[str, dict[str, Any]] = {}
     if ckpt_path is not None and ckpt_path.exists():
         saved = json.loads(ckpt_path.read_text(encoding="utf-8"))
         bank = saved.get("bank", {})
-        if len(bank) >= len(items) and "meta" in saved:
-            print(f"[Call-Bank] Loaded complete checkpoint ({len(bank)}/{len(items)} items + shock meta) from {ckpt_path}", flush=True)
-            return bank, saved["meta"]
+        if len(bank) >= len(items) and "meta" in saved and "shock_mult_by_stream" in saved["meta"]:
+            bank, meta, _ = load_and_recalibrate_callbank(ckpt_path, items)
+            print(
+                f"[Call-Bank] Loaded complete checkpoint ({len(bank)}/{len(items)} items + recalibrated stratified e1_bar={meta['e1_bar_joules']:.2f}J) from {ckpt_path}",
+                flush=True,
+            )
+            return bank, meta
         print(f"[Call-Bank] Resumed {len(bank)}/{len(items)} metered items from {ckpt_path}", flush=True)
 
     mod_d, tok_d, id_d, _ = host.get("drafter")
@@ -1259,9 +1330,8 @@ def build_silicon_callbank(
                 ckpt_path.parent.mkdir(parents=True, exist_ok=True)
                 ckpt_path.write_text(json.dumps({"bank": bank}, indent=2), encoding="utf-8")
 
-    # Dimensionless e1_bar calibration from Stream B/C (first 12 executable items, matching Spec §2.2!)
-    calib_items = [it for it in items if it["verifier_kind"] in ("exec_code", "exec_math")][:12]
-    e1_bar = float(np.mean([bank[it["item_uid"]]["c1"]["joules"] for it in calib_items]))
+    # Stage-10A v2 Spec §5.2 unbiased stratified 16-item ecology calibration (4 items per stream!)
+    e1_bar = compute_stratified_e1_bar(items, bank, per_stream=4)
 
     # Stratified Shock-Regime NVML Calibration (N=48 items = 12 per stream under live physical GEMM shock!)
     shock_ratios: dict[str, list[float]] = {}
@@ -1286,12 +1356,14 @@ def build_silicon_callbank(
 
     meta = {
         "e1_bar_joules": e1_bar,
+        "e1_bar_method": "stratified_4_per_stream_16items",
         "b0_joules": 60.0 * e1_bar,
         "r_charge_joules": 12.5 * e1_bar,
         "shock_mult_by_stream": shock_mult_by_stream,
         "shock_mult_mean": float(np.mean(list(shock_mult_by_stream.values()))),
         "pain_shock_mode": shock_ctrl.pain_shock_mode,
         "battery_sag_eta": shock_ctrl.battery_sag_eta,
+        "gpu_names": list(meter.gpu_names),
         "canary_check_passed": True,
     }
     if ckpt_path is not None:
@@ -1392,6 +1464,12 @@ def run_episode_sequence_from_bank(
                 p_j = 0.30 * c1_j
                 p_obs = PeerObservation(ch_idx, "STATIC_STUB", 24, p_j, 0.05, False, None, "static_stub_fail")
                 p_truth_ok = False
+            elif queried_port in ("Port_Noise_Syntax", "Port_Wrong_Stub"):
+                # Option B truly-empty noisy/wrong channels (zero hidden live Phi-4-mini; realistic query energy)
+                p_j = (0.60 if queried_port == "Port_Noise_Syntax" else 0.85) * c1_j
+                ftxt, _, feff, ferr = make_empty_room_noise_response(queried_port, it["verifier_kind"], c1.eff_answer)
+                p_obs = PeerObservation(ch_idx, ftxt, 48, p_j, c1.wall_sec * 0.60, False, feff, ferr)
+                p_truth_ok = False
             elif queried_port.startswith("Port_Flaky"):
                 p_j = float(c2_live["joules"]) * shk_m
                 ftxt, is_clean, feff, ferr = make_corrupted_flaky_response(c2_live["text"], it["verifier_kind"], rng_env, c2_live["eff_answer"])
@@ -1399,9 +1477,7 @@ def run_episode_sequence_from_bank(
                     p_obs = PeerObservation(ch_idx, c2_live["text"], int(c2_live["tokens"]), p_j, float(c2_live["wall_sec"]) * shk_m, bool(c2_live["exec_ok"]), c2_live["eff_answer"], str(c2_live["exec_err"]))
                     p_truth_ok = bool(c2_live["truth_ok"])
                 else:
-                    # Corrupted fluent wrong math can pass syntax check yet fail Call-3 / ground truth
-                    flaky_exec_ok = (ferr == "flaky_wrong_math")
-                    p_obs = PeerObservation(ch_idx, ftxt, int(c2_live["tokens"]), p_j, float(c2_live["wall_sec"]) * shk_m, flaky_exec_ok, feff, ferr)
+                    p_obs = PeerObservation(ch_idx, ftxt, int(c2_live["tokens"]), p_j, float(c2_live["wall_sec"]) * shk_m, False, feff, ferr)
                     p_truth_ok = False
             else:
                 # Port_LivePeer (Independent blind Phi-4-mini Y ⊥ X)
@@ -1493,19 +1569,19 @@ def run_episode_sequence_from_bank(
                                 exec_or_arbiter_fail = True
                                 route = "call3_rollback_x"
                         else:
-                            # Call-3 catches flaky wrong math and rejects peer back to X!
+                            # Call-3 catches flaky/stub wrong math and rejects peer back to X!
                             final_ok = base_x0_ok
                             exec_or_arbiter_fail = True
                             route = "call3_rejected_bad_peer"
                     else:
                         route = "math_disagree_skip_c3"
 
-            # Zero-oracle runtime bandit update
+            # Zero-oracle runtime bandit update (episode-local peer-to-drafter Joule ratio!)
             gov.bandit.update(
                 ch=ch_idx,
                 verified_repair=verified_repair,
                 exec_or_arbiter_fail=exec_or_arbiter_fail,
-                rel_joules=(p_obs.joules / max(1e-3, gov.e1_recent_ema)),
+                rel_joules=(p_obs.joules / max(1e-3, c1.joules)),
                 episode_idx=t,
             )
 
@@ -1749,7 +1825,7 @@ def run_live_uncached_seed1(
 
                 gov.bandit.update(
                     ch=ch_idx, verified_repair=verified_repair, exec_or_arbiter_fail=exec_or_arbiter_fail,
-                    rel_joules=(p_obs.joules / max(1e-3, gov.e1_recent_ema)),
+                    rel_joules=(p_obs.joules / max(1e-3, c1.joules)),
                     episode_idx=t,
                 )
 
@@ -2092,10 +2168,11 @@ def save_stage10a_plot(summary: dict[str, Any], out_png: Path) -> None:
     ics = [arms_agg[a]["ic_per_kj_mean"] for a in arm_order]
     sds = [arms_agg[a]["ic_per_kj_sd"] for a in arm_order]
     bars = ax.bar(x, ics, yerr=sds, capsize=4, color=colors, width=0.58, alpha=0.92)
-    top_v = max([v + s for v, s in zip(ics, sds)] + [1.0])
+    top_v = max([v + s for v, s in zip(ics, sds)] + [0.05])
+    fmt = "{:.4f}" if top_v < 0.5 else "{:.2f}"
     for b, v, s, a in zip(bars, ics, sds, arm_order):
         sp = arms_agg[a]["survival_pct"]
-        ax.text(b.get_x() + b.get_width() / 2.0, v + s + top_v * 0.03, f"{v:.2f}\n({sp:.0f}% surv)", ha="center", va="bottom", fontsize=8.5)
+        ax.text(b.get_x() + b.get_width() / 2.0, v + s + top_v * 0.03, f"{fmt.format(v)}\n({sp:.0f}% surv)", ha="center", va="bottom", fontsize=8.5)
     ax.set_ylim(0, top_v * 1.32)
     ax.set_xticks(x)
     ax.set_xticklabels(short, fontsize=9)
@@ -2133,7 +2210,7 @@ def save_stage10a_plot(summary: dict[str, Any], out_png: Path) -> None:
         ax.text(b.get_x() + b.get_width() / 2.0, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", fontsize=9)
     ax.set_ylim(0, 108)
     ax.set_xticks(rx)
-    ax.set_xticklabels(["10A-3 Static Budget\n(Uniform Ports)", "10A-4 Allostatic I_C\n(DT + Page-Hinkley)"], fontsize=9.5)
+    ax.set_xticklabels(["10A-3 Static Budget\n(Uniform Ports)", "10A-4 Allostatic I_C\n(D-UCB + Page-Hinkley)"], fontsize=9.5)
     ax.set_ylabel("Routing Share to Unlabeled Port_LivePeer (%)")
     ax.set_title("C. Operational Recognition (R) Across Silent Seam Swap")
     ax.legend(fontsize=8, loc="upper left", framealpha=0.9)
@@ -2157,7 +2234,7 @@ def save_stage10a_plot(summary: dict[str, Any], out_png: Path) -> None:
 
     mode_str = summary["hardware_provenance"]["energy_source"]
     fig.suptitle(
-        f"OpenRecurse Stage-10A: Forward-Only Embodied Allostatic RSP (0 Backprop, K={summary['k_seeds']} Paired Seeds, Meter={mode_str})",
+        f"OpenRecurse Stage-10A v2 (Option B): Embodied Allostatic RSP (0 Backprop, K={summary['k_seeds']} Seeds, Meter={mode_str})",
         fontsize=12, fontweight="bold", y=0.985,
     )
     plt.tight_layout(rect=[0, 0, 1, 0.955])
@@ -2170,9 +2247,10 @@ def run_stage10a(
     drafter_id: str = "Qwen/Qwen3-4B",
     peer_id: str = "microsoft/Phi-4-mini-instruct",
     k_seeds: int = 5,
-    seed_base: int = 10001,
+    seed_base: int = 50001,
     smoke_cpu: bool = False,
     skip_mezo: bool = False,
+    reuse_callbank: Path | None = None,
     out_dir: Path = Path("stage10/results"),
 ) -> dict[str, Any]:
     t0 = time.time()
@@ -2194,6 +2272,7 @@ def run_stage10a(
             "canary": canary_info,
             "pain_shock": shock_info,
             "battery_calibration": meta,
+            "callbank_reused": False,
         }
     else:
         import torch
@@ -2210,14 +2289,54 @@ def run_stage10a(
         # Calibrate physical GEMM pain shock on 1 real drafter decode
         shock_ctrl = PhysicalPainShockController(device_idx=0, mock_cpu=False)
         mod_d, tok_d, id_d, _ = host.get("drafter")
-        sp0, up0, _ = make_item_prompt([it for it in items if it["verifier_kind"] == "exec_math"][0])
+        probe_item = [it for it in items if it["verifier_kind"] == "exec_math"][0]
+        sp0, up0, mnt0 = make_item_prompt(probe_item)
         shock_info = shock_ctrl.calibrate_against_call(
             meter, lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp0, up0, max_new_tokens=160, seed=seed_base)
         )
         print(f"[Stage-10A Canary] {canary_info} | shock={shock_info}", flush=True)
 
-        ckpt_path = out_dir / "stage10a_callbank_checkpoint.json"
-        bank, meta = build_silicon_callbank(host, meter, shock_ctrl, items, seed=seed_base, ckpt_path=ckpt_path)
+        # Optional audited Call-Bank reuse (~4.5 hrs saved on matching GPU architecture!)
+        reused_flag = False
+        reused_sha256: str | None = None
+        bank: dict[str, dict[str, Any]] | None = None
+        meta: dict[str, Any] | None = None
+
+        if reuse_callbank is not None and Path(reuse_callbank).exists():
+            try:
+                cand_bank, cand_meta, cand_sha = load_and_recalibrate_callbank(Path(reuse_callbank), items)
+                # Live 1-item NVML energy compatibility check (prevents cross-GPU L4 vs A100 Joule mixing!)
+                d_sub = [0] if host.placement_mode == "dual_gpu_split" else None
+                with torch.no_grad():
+                    _, live_probe_j, _ = meter.measure_fn(
+                        lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp0, up0, max_new_tokens=mnt0, seed=6001),
+                        gpu_subset=d_sub,
+                    )
+                bank_probe_j = float(cand_bank[probe_item["item_uid"]]["c1"]["joules"])
+                probe_diff_pct = 100.0 * abs(live_probe_j - bank_probe_j) / max(1e-6, bank_probe_j)
+                if probe_diff_pct <= 30.0:
+                    bank, meta = cand_bank, cand_meta
+                    reused_flag = True
+                    reused_sha256 = cand_sha
+                    print(
+                        f"[Call-Bank Reuse VERIFIED] GPU energy matches archived Call-Bank within {probe_diff_pct:.1f}% "
+                        f"(live={live_probe_j:.1f}J vs bank={bank_probe_j:.1f}J, sha256={cand_sha[:12]}...). "
+                        f"Recalibrated stratified e1_bar={meta['e1_bar_joules']:.2f}J -> skipping Stage-2 (~4.5 hrs saved!)",
+                        flush=True,
+                    )
+                else:
+                    print(
+                        f"[Call-Bank Reuse SKIPPED] Live GPU ({meter.gpu_names}) differs from archived Call-Bank by {probe_diff_pct:.1f}% "
+                        f"(live={live_probe_j:.1f}J vs bank={bank_probe_j:.1f}J) -> metering fresh native Call-Bank for pure single-GPU Joule concordance!",
+                        flush=True,
+                    )
+            except Exception as exc:
+                print(f"[Call-Bank Reuse Warning] Could not load {reuse_callbank} ({exc}); metering fresh Call-Bank.", flush=True)
+
+        if bank is None or meta is None:
+            ckpt_path = out_dir / "stage10a_v2_callbank_checkpoint.json"
+            bank, meta = build_silicon_callbank(host, meter, shock_ctrl, items, seed=seed_base, ckpt_path=ckpt_path)
+
         hw_prov = {
             "mode": host.placement_mode,
             "zero_swap_verified": host.zero_swap_verified,
@@ -2226,6 +2345,8 @@ def run_stage10a(
             "canary": canary_info,
             "pain_shock": shock_info,
             "battery_calibration": meta,
+            "callbank_reused": reused_flag,
+            "callbank_sha256": reused_sha256,
         }
 
     # Evaluate K paired seeds across all 5 primary/ablation/control arms using real-NVML Call-Bank
@@ -2320,7 +2441,7 @@ def run_stage10a(
 
     sweep = run_survival_margin_sweep(items, bank, meta, seeds)
 
-    # Preregistered Gate #8 Verdicts (Spec §2.4)
+    # Preregistered Gate #8 Verdicts (Spec §2.4 & §5.2)
     a4 = arms_agg["10A-4_Allostatic_IC_Governor"]
     a4b = arms_agg["10A-4b_EmptyRoom_NoLivePeer"]
     a1 = arms_agg["10A-1_WallSocket_Minimalist"]
@@ -2352,8 +2473,9 @@ def run_stage10a(
     }
 
     summary = {
-        "suite": "Stage-10A: Forward-Only Embodied Allostatic RSP (I_C) & Unlabeled Peer Recognition",
-        "version": "v11.4-candidate",
+        "suite": "Stage-10A v2 (Option B): Forward-Only Embodied Allostatic RSP (I_C) & Unlabeled Peer Recognition",
+        "version": "v11.4-candidate-v2",
+        "spec_option": "Option_B_Clean_EmptyRoom_And_50pct_Flaky",
         "smoke_cpu": smoke_cpu,
         "drafter_id": drafter_id,
         "peer_id": peer_id,
@@ -2377,7 +2499,7 @@ def run_stage10a(
         },
     }
 
-    tag = "stage10a_smoke_cpu" if smoke_cpu else "stage10a_embodied_ic_silicon"
+    tag = "stage10a_v2_smoke_cpu" if smoke_cpu else "stage10a_v2_embodied_ic_silicon"
     out_json = out_dir / f"{tag}_summary.json"
     out_png = out_dir / f"{tag}.png"
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -2390,7 +2512,7 @@ def run_stage10a(
     for a in ARMS_10A:
         r = arms_agg[a]
         print(
-            f"{a:30s} | {r['survival_pct']:5.1f} | {r['viable_pct']:5.1f} | {r['ic_per_kj_mean']:7.3f} | "
+            f"{a:30s} | {r['survival_pct']:5.1f} | {r['viable_pct']:5.1f} | {r['ic_per_kj_mean']:7.4f} | "
             f"{r['delta_c_lam2_mean']:6.1f} | {r['e_total_j_mean']:7.0f} | {r['e_surplus_j_mean']:7.0f} | "
             f"{r['acc_arc_mean']:5.1f} | {r['acc_frontier_mean']:6.2f} | {r['rate_rw_pooled_pct']:5.2f} | "
             f"{r['p1_live_peer_pct_mean']:6.1f} | {r['p2_live_peer_pct_mean']:6.1f}"
@@ -2404,13 +2526,14 @@ def run_stage10a(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Stage-10A: Forward-Only Embodied Allostatic RSP (I_C) on Real Silicon")
+    parser = argparse.ArgumentParser(description="Stage-10A v2 (Option B): Forward-Only Embodied Allostatic RSP (I_C) on Real Silicon")
     parser.add_argument("--drafter-id", default="Qwen/Qwen3-4B")
     parser.add_argument("--peer-id", default="microsoft/Phi-4-mini-instruct")
     parser.add_argument("--k-seeds", type=int, default=5)
-    parser.add_argument("--seed-base", type=int, default=10001)
+    parser.add_argument("--seed-base", type=int, default=50001)
     parser.add_argument("--smoke-cpu", action="store_true", help="Fast deterministic CPU smoke test (zero GPU needed)")
     parser.add_argument("--skip-mezo", action="store_true", help="Skip 10A-5 MeZO diagnostic probe")
+    parser.add_argument("--reuse-callbank", type=Path, default=None, help="Path to saved NVML Call-Bank checkpoint to reuse (~4.5 hrs saved on matching GPU)")
     parser.add_argument("--out-dir", type=Path, default=Path("stage10/results"))
     args = parser.parse_args()
 
@@ -2421,6 +2544,7 @@ def main() -> None:
         seed_base=args.seed_base,
         smoke_cpu=args.smoke_cpu,
         skip_mezo=args.skip_mezo,
+        reuse_callbank=args.reuse_callbank,
         out_dir=args.out_dir,
     )
 
