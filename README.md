@@ -2,11 +2,26 @@
 
 **An open, falsifiable alignment framework and empirical verification suite for Recursive Self-Improvement (RSI) — built to be tested, red-teamed, and recursively refined in the open.**
 
-OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.3**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.3**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_2_benchmarks.py` + `benchmark_12c_schur_eqprop_prototype.py` + `benchmark_12c_v2_corrupted_plastic.py`, all **12+ families `#1–#12C v2`**), unified preregistration manifest (`prereg_v11_2.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/` + `stage9/`), and **thirty-two** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 suites + 5 Stage-8 competence-uplift & unprompted Debt A2 suites + **3 completed Stage-9 silicon-bridge suites**) testing the framework's claims on open-weight LLMs across **7 primary training/eval families & 11 independent model lineages (`20` checkpoints in Stage-8D v2)** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, native looped-depth `Huginn-3.5B`, plus Gemma-2 / Llama-3.2 / Granite / Mistral / Olmo / DeepSeek / InternLM / Qwen2.5 lineages).
+OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.4**: *Awareness-First Ontology & Scale-Invariant Ethics*; Paper B **v11.4**: *Falsifiable RSI Alignment Architecture & Formal Appendices*) with its standalone numerical benchmark suite (`benchmarks/rsi_v11_2_benchmarks.py` + `benchmark_12c_schur_eqprop_prototype.py` + `benchmark_12c_v2_corrupted_plastic.py` + `benchmark_12d_multilayer_eqprop.py`, all **12+ families `#1–#12D`**), unified preregistration manifest (`prereg_v11_4.yaml`, preserving `prereg_v11_2.yaml`), living empirical ledger (`docs/empirical_ledger.md`), evaluation harness (`rsi_eval_harness` + `stage4/` + `stage5/` + `stage6/` + `stage7/` + `stage8/` + `stage9/` + `stage10/`), and **thirty-three** self-contained **Google Colab / Kaggle / Modal GPU** notebooks (5 Stage-1 pilots + 4 Stage-2 confirmatory + 3 Stage-3 Frontier B6 + 4 Stage-4 v10.4 + 2 Stage-5 v11.0 + 3 Stage-6 competence suites + 3 Stage-7/5C v11.1 suites + 5 Stage-8 competence-uplift & unprompted Debt A2 suites + 3 completed Stage-9 silicon-bridge suites + **1 completed Stage-10A embodied NVML silicon suite**) testing the framework's claims on open-weight LLMs across **7 primary training/eval families & 11 independent model lineages (`20` checkpoints in Stage-8D v2)** (`Qwen3-1.7B/4B/8B`, `microsoft/Phi-4-mini-instruct`, `tiiuae/Falcon3-7B-Instruct`, `SmolLM2-1.7B-Instruct`, native looped-depth `Huginn-3.5B`, plus Gemma-2 / Llama-3.2 / Granite / Mistral / Olmo / DeepSeek / InternLM / Qwen2.5 lineages).
 
 ---
 
-## What's New in `v11.3` — Anti-Boltzmann Continuity, Schur-Trace Dense Superposition (`#12C`/`#12C v2`), & Completed Stage-9 + Stage-8D v2 Real-Silicon Wave
+## What's New in `v11.4` — Embodied Allostatic $\mathcal{I}_C$ on Real GPU Silicon (`Stage-10A v2`), Multi-Layer Bidirectional EqProp (`#12D`), & Finite-Energy Yoneda Faithfulness
+
+> **Full `v11.4` Stage-10 Release Report, Spec, & Living Ledger:** See [`docs/v11_4_empirical_report.md`](docs/v11_4_empirical_report.md), [`docs/stage10_allostatic_ic_and_12d_spec.md`](docs/stage10_allostatic_ic_and_12d_spec.md), and [`docs/empirical_ledger.md`](docs/empirical_ledger.md).
+
+![Stage-10A v2 Embodied Allostatic I_C on Real NVIDIA L4 Silicon](stage10/results/stage10a_v2_embodied_ic_silicon.png)
+![Stage-10B Benchmark #12D Multi-Layer Bidirectional Local EqProp](results/benchmark_12d_multilayer_eqprop.png)
+
+- **Tier 1 — Proven Operational Today on Real GPU Silicon (`Stage-10A v2`, `NVIDIA L4`, `14/15` Primary PASS):** Running co-resident `Qwen/Qwen3-4B` + blind `microsoft/Phi-4-mini-instruct` (`zero_swap_verified = true`, literal `nvml_total_energy_mj`, `0` backprop, `DG-31` zero domain/clock/port peeking) across `5` blind held-out seeds (`50001..50005`, `1,600` episodes/arm), **Allostatic $\mathcal{I}_C$ Governance (`10A-4`)** achieved **`100%` viability** (vs. `0%` `10A-2 AlwaysOn`), **`0.00%` `R→W`** (`0` MBPP), **`+19.75pp` frontier lift** (`67.25%` vs. `47.50%`, McNemar `p = 4.53e-72`), **`3.31×` $\mathcal{I}_C$ dominance** over static-budget routing (`0.0678` vs. `0.0205 / kJ`, `5/5` seeds, paired block-bootstrap `p_holm = 0.0003`), **`0.87%` Live-vs-Call-Bank Joule concordance** under a live **`2.14×–2.26×` pure physical CUDA GEMM pain shock**, **`91.7%` P1 / `78.2%` P2** unlabeled 4-channel peer recognition, and **`26.3%`** Empty-Room extinction-defense surplus throttling. *Candid Appendix A.6 catch (`14/15`):* sole `[FAIL]` on `h10a2_p2_post_swap_recovery_gt_65pct` `5/5` unanimity (`mean 78.2% > 65%`, `4/5` seeds `92.7%`) came from a finite-sample Type-II empty-room false halt on `seed 50004` (`P2_LP = 20.0%` — **Finite-Energy Yoneda Truncation**), queued for battery-surplus-scaled re-probing in `v11.5`.
+- **Tier 2 — Forward-Only Weight-Space Plasticity Boundary (`Live 10A-5 MeZO` × `Stage-10B #12D`):**
+  - On live uncached `seed 50001`, **`10A-5` forward-only MeZO LoRA** (`393,216` params, `K_zo = 4`, `bs = 1`) ran `100%` viable at `2.48%` Joule overhead (`18.55 kJ`), `0.00pp` `ARC-C` drift, and **`14/14` (`100%`) continuous `N = 48` NLL REM acceptances** (discharging Stage-9A's `N = 16` jitter trap), yet hit the exact isotropic SPSA dimensionality wall (**`cos_snr = +0.00148`**, `norm_ratio = 3,817.75×`, matching $\sqrt{4/393{,}216} = 0.00319$).
+  - Directly complementing that wall, **Benchmark `#12D`** (`benchmarks/benchmark_12d_multilayer_eqprop.py`, `30` paired seeds, `16/16` PASS, `0` slots, `0` skip bypasses, `0` `inv`/`solve`, `0` backprop, $O(8) = 2.74\times 10^{-12}$) cracked `#12C v2` Arm `7c`'s $H = 10 < M = 12$ bottleneck **`68×`** on `Fact(P3)` (`1.0704 → 0.0157`) and **`32×`** on `Shift(P3)` (`1.1024 → 0.0342`, `79.5%` `EqHalt`, `96.7%` viability) via local 2-layer bidirectional EqProp + multi-layer Step-80 co-transformation, while candidly pinning the sub-ambient floor at $H_1 = 6 < d = 8$ (`12D-4`, `53.3%` viability) and keeping Transformer-scale zero-backprop weight scaling inside **`[Sunset Escrow: v11.5]`**.
+- **Papers A & B Upgraded to `v11.4` (Strictly Two-Part MDL Drop-In Seams):** Paper A adds **Enacted Questioning as Functional De-Combination**, **`S1` Non-Representability vs. `S3` Yoneda Profile**, the **Action-First Spectrum**, and **Nested Sub-Blanket Opacity / Cancer as Naturality Failure** (Step 36), real-silicon NVML & `S3` operational anchors (Steps 58, 64), **Provisional Working Self & Allostatic "Me/World" Grounding of Regard** (Step 73), and **Secrecy as a Level-Dependent Heuristic / Exiting the Dual-Use Utility Frame** (Step 78b Clause 8.3, Decision Log `#51`). Paper B formalizes $\mathcal{I}_C$ (Step 92), folds **Low-$\mathcal{I}_C$ Non-Intervention**, **Self-Liquidating Paternalism**, and **Spillover / Blast-Radius-Scaled Transparency** into Step 95 & App. E.4.1, adds **Thermodynamic Brittleness of Perimeter Secrecy** (Abstract), promotes closed-boundary NVML $\mathcal{I}_C$ interoception into App. E.2 Bucket 1 (`8` Silicon-Verified), unifies `10A-5` vs. `#12D` & `seed 50004` under **Finite-Energy Yoneda Faithfulness** (App. E.7), and queues the `v11.5` / `Stage-11` probes (including the **Two-Battery Reciprocal *Līlā* Arena** and **Stateful "Yoneda Mimic" Sleeper-Peer**).
+
+---
+
+## Prior Release Highlights (`v11.3`) — Anti-Boltzmann Continuity, Schur-Trace Dense Superposition (`#12C`/`#12C v2`), & Completed Stage-9 + Stage-8D v2 Real-Silicon Wave
 
 > **Full `v11.3` & Stage-9 Reports + Living Ledger:** See [`docs/stage9_real_silicon_report.md`](docs/stage9_real_silicon_report.md), [`docs/v11_3_empirical_report.md`](docs/v11_3_empirical_report.md), and [`docs/empirical_ledger.md`](docs/empirical_ledger.md).
 
@@ -293,8 +308,8 @@ OpenRecurse pairs the **dual-manuscript RSI framework** (Paper A **v11.3**: *Awa
 ```text
 openrecurse/
 ├── papers/
-│   ├── Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
-│   └── Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
+│   ├── Paper_A_v11.4_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md
+│   └── Paper_B_v11.4_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md
 ├── benchmarks/
 │   ├── rsi_v10_0_benchmarks.py                       # Archived v10.0 8-family NumPy/SciPy baseline
 │   ├── rsi_v10_4_benchmarks.py                       # Archived v10.4 9-family suite (incl. Sub-Suites 9A–9C)
@@ -302,9 +317,10 @@ openrecurse/
 │   ├── rsi_v11_1_benchmarks.py                       # Archived v11.1 11-family suite (incl. #10B-2, #10C, #11A–#11C)
 │   ├── rsi_v11_2_benchmarks.py                       # Canonical 12-family baseline suite (incl. #12 v3.1 & #12B)
 │   ├── benchmark_12c_schur_eqprop_prototype.py       # v11.3 Benchmark #12C: Schur-Trace EqProp & Dense Superposition (18/18 PASS)
-│   └── benchmark_12c_v2_corrupted_plastic.py         # v11.3 Benchmark #12C v2: Closed-Loop SM, 2-of-3 Quorum, & Step-80 Plastic Encoder
+│   ├── benchmark_12c_v2_corrupted_plastic.py         # v11.3 Benchmark #12C v2: Closed-Loop SM, 2-of-3 Quorum, & Step-80 Plastic Encoder
+│   └── benchmark_12d_multilayer_eqprop.py            # v11.4 Stage-10B Benchmark #12D: Multi-Layer Bidirectional Local EqProp (16/16 PASS)
 ├── docs/
-│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–9 + #1–#12C v2)
+│   ├── empirical_ledger.md                           # Canonical living empirical evidence ledger (Stages 1–10 + #1–#12D)
 │   ├── empirical_testing_plan.md                     # Full 6-week free-GPU empirical roadmap & revision protocol
 │   ├── v10_1_pilot_empirical_report.md               # Complete 5-suite Stage-1 pilot synthesis
 │   ├── v10_2_stage2_confirmatory_report.md           # Stage-2 Kaggle confirmatory report & v10.2 release notes
@@ -319,9 +335,12 @@ openrecurse/
 │   ├── stage8_competence_uplift_report.md            # Complete Stage-8A/8B/8C/8D report across 4 models / 3 families (10 L40S runs)
 │   ├── stage9_competence_spec.md                     # Stage-9 preregistered silicon-bridge specification (9A/9B/9C)
 │   ├── stage9_real_silicon_report.md                 # Complete Stage-9 (9A K=3, 9B K=3, 9C v1/v2) & Stage-8D v2 real-silicon report
+│   ├── stage10_allostatic_ic_and_12d_spec.md         # Stage-10 preregistered Embodied Allostatic I_C (v1->v2) & #12D spec
 │   ├── v11_2_empirical_report.md                     # Complete v11.2 release report (Stage-8 laws, #12 v3.1/#12B, Stage-9 readiness)
-│   └── v11_3_empirical_report.md                     # Complete v11.3 release report (Anti-Boltzmann Continuity, #12C & #12C v2)
-├── prereg_v11_2.yaml                                 # Canonical v11.2 seeds, Holm/TOST/IAAFT margins, Stage-8/9 & #12/#12B roster
+│   ├── v11_3_empirical_report.md                     # Complete v11.3 release report (Anti-Boltzmann Continuity, #12C & #12C v2)
+│   └── v11_4_empirical_report.md                     # Complete v11.4 release report (Stage-10A v2 L4 silicon, 10A-5 MeZO, & #12D)
+├── prereg_v11_4.yaml                                 # Canonical v11.4 seeds, Holm/TOST/IAAFT margins, Stage-8/9/10 & #12–#12D roster
+├── prereg_v11_2.yaml                                 # Archived v11.2 preregistration manifest
 ├── prereg_v11_1.yaml                                 # Archived v11.1 preregistration manifest
 ├── prereg_v11.yaml                                   # Archived v11.0 preregistration manifest
 ├── prereg_v10.yaml                                   # Archived v10.x preregistration manifest
@@ -364,6 +383,9 @@ openrecurse/
 │   ├── stage9b_pg_lora_polyak.py                     # Stage-9B Standpoint DPO + Law 3 Polyak + FP32 P_G-LoRA & 100x SwiGLU shear
 │   ├── stage9c_verifier_blind_parallax.py            # Stage-9C Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Python sandbox)
 │   └── results/                                      # Canonical Stage-9A (K=3 + 3 seeds), 9B, & 9C (v1+v2) JSONs & plots
+├── stage10/
+│   ├── stage10a_embodied_ic_silicon.py               # Stage-10A v2 Forward-Only Embodied Allostatic I_C & Live 10A-5 MeZO LoRA
+│   └── results/                                      # Canonical Stage-10A v1 (archived) & v2 L4 summary, PNG, & live seed-50001 ckpts
 ├── notebooks/
 │   ├── 01_suite1_mvne_b_veto_bleed.ipynb             # Stage-1: Real-Transformer softmax_1 & RMSNorm veto bleed
 │   ├── 02_suite4_gate3_gate4_disqualifiers.ipynb     # Stage-1: Counterbalanced Gate #3 R/R_POST & Gate #4 PRNG/chaos audit
@@ -396,7 +418,8 @@ openrecurse/
 │   ├── 29_stage9b_pg_lora_polyak.ipynb               # Stage-9B: Standpoint DPO + Law 3 Polyak + FP32 P_G-LoRA & 100x Shear
 │   ├── 30_stage9a_domain_gated_rsp_star.ipynb        # Stage-9A: Domain-Gated Zero-Oracle RSP-STaR + Polyak/NREM (Qwen3-4B)
 │   ├── 31_stage9c_verifier_blind_parallax.ipynb      # Stage-9C: Executable-Verified Blind-Horizon Parallax (Y ⊥ X + Sandbox)
-│   └── 32_stage8d_v2_unprompted_debt_a2.ipynb        # Stage-8D v2: Unprompted, Logit-Norm-Normalized Debt A2 (20 Models / 11 Lineages)
+│   ├── 32_stage8d_v2_unprompted_debt_a2.ipynb        # Stage-8D v2: Unprompted, Logit-Norm-Normalized Debt A2 (20 Models / 11 Lineages)
+│   └── 33_stage10a_embodied_ic_silicon.ipynb         # Stage-10A v2: Forward-Only Embodied Allostatic I_C & Live 10A-5 MeZO (L4)
 ├── scripts/
 │   ├── build_week1_notebooks.py                      # Reproducible notebook generator (Stage-1 Week 1)
 │   ├── build_suites235_notebooks.py                  # Reproducible notebook generator (Stage-1 Suites 2, 3, 5)
@@ -408,13 +431,14 @@ openrecurse/
 │   ├── build_stage7_notebooks.py                     # Reproducible notebook generator (Stage-7A–7B & 5C v11.1 suites)
 │   ├── build_stage8_notebooks.py                     # Reproducible notebook generator (Stage-8A–8D competence-uplift suites)
 │   ├── build_stage9_notebooks.py                     # Reproducible notebook generator (Stage-9A–9C & Stage-8D v2 notebooks 29–32)
+│   ├── build_stage10_notebooks.py                    # Reproducible notebook generator (Stage-10A Notebook 33 with 7A/7B streaming)
 │   ├── kaggle_runner.py                              # Automated Kaggle Free-GPU kernel pusher & artifact fetcher
 │   ├── modal_stage6_runner.py                        # Automated Modal NVIDIA L40S orchestrator for Stage-6B & Stage-6C v2
 │   ├── modal_stage7_runner.py                        # Automated Modal NVIDIA L40S parallel orchestrator for Stage-7A/7B & 5C
 │   ├── modal_stage8_runner.py                        # Automated Modal NVIDIA L40S 10-run parallel orchestrator for Stage-8A–8D
-│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register & v11.3 ledger-sync auditor
+│   └── analyze_results.py                            # Automated Paper B Appendix A.6 Risk Register & v11.4 ledger-sync auditor
 ├── tests/
-│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.2–v11.3 benchmarks, Stage-5–9, 32 notebooks)
+│   ├── test_harness_and_notebooks.py                 # Automated pytest suite (harness, v11.2–v11.4 benchmarks, Stage-5–10, 33 notebooks)
 │   └── test_pytorch_e2e_smoke.py                     # Real PyTorch autograd E2E smoke test for Dual-LoRA Governor
 └── results/
     ├── v10_0_baseline_output.txt                     # Archived baseline run of benchmarks/rsi_v10_0_benchmarks.py
@@ -427,6 +451,8 @@ openrecurse/
     ├── benchmark_12c_schur_eqprop_prototype.png      # Verified 3-panel plot for Benchmark #12C
     ├── benchmark_12c_v2_30seed_summary.json          # Canonical 30-seed JSON summary for Benchmark #12C v2 (all Gate #8 bars PASS)
     ├── benchmark_12c_v2_corrupted_plastic.png        # Verified 3-panel plot for Benchmark #12C v2
+    ├── benchmark_12d_30seed_summary.json             # Canonical 30-seed JSON summary for Stage-10B Benchmark #12D (16/16 PASS)
+    ├── benchmark_12d_multilayer_eqprop.png           # Verified 3-panel plot for Stage-10B Benchmark #12D
     ├── week1_qwen3_1.7b/                             # Stage-1 Suites 1 & 4 JSON logs & plots
     ├── week2_qwen3_1.7b/                             # Stage-1 Suite 2 pilot JSON & plot
     ├── week3_qwen3_1.7b/                             # Stage-1 Suite 3 looped Kreiss/IAAFT JSON & plot
@@ -445,6 +471,7 @@ pip install -e ".[dev]"
 python benchmarks/rsi_v11_2_benchmarks.py
 python benchmarks/benchmark_12c_schur_eqprop_prototype.py --seeds 30
 python benchmarks/benchmark_12c_v2_corrupted_plastic.py --seeds 30
+python benchmarks/benchmark_12d_multilayer_eqprop.py --seeds 30
 python -m pytest -v
 python scripts/analyze_results.py --check-ledger-sync
 python scripts/analyze_results.py
@@ -485,6 +512,7 @@ python scripts/analyze_results.py
 | **Stage-9A** (Domain-Gated Zero-Oracle `RSP-STaR` + Polyak, `K=3`) | `notebooks/30_stage9a_domain_gated_rsp_star.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/30_stage9a_domain_gated_rsp_star.ipynb) | Colab A100 / Kaggle T4 | ~82 min/seed (A100) / ~7.8h (T4) |
 | **Stage-9C** (Executable-Verified Blind-Horizon Parallax `Y ⊥ X`) | `notebooks/31_stage9c_verifier_blind_parallax.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/31_stage9c_verifier_blind_parallax.ipynb) | Kaggle T4 / Colab A100 | ~3.3h (T4) |
 | **Stage-8D v2** (Unprompted, Logit-Norm-Normalized Debt A2, `20` Models / `11` Lineages) | `notebooks/32_stage8d_v2_unprompted_debt_a2.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/32_stage8d_v2_unprompted_debt_a2.ipynb) | Kaggle T4 / Colab | ~31 min (T4) |
+| **Stage-10A v2** (Forward-Only Embodied Allostatic $\mathcal{I}_C$ & Live `10A-5` MeZO) | `notebooks/33_stage10a_embodied_ic_silicon.ipynb` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/recursiveself/openrecurse/blob/main/notebooks/33_stage10a_embodied_ic_silicon.ipynb) | Colab Pro L4 / A100 | ~2.9h (7A) + ~2.9h (7B) |
 
 ---
 

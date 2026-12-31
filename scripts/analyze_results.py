@@ -586,13 +586,14 @@ def check_ledger_sync(root: Path) -> list[str]:
     )
     for rel_doc in (
         "docs/empirical_ledger.md",
+        "docs/v11_4_empirical_report.md",
         "README.md",
-        "papers/Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md",
-        "papers/Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md",
+        "papers/Paper_A_v11.4_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md",
+        "papers/Paper_B_v11.4_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md",
     ):
         dp = root / rel_doc
         if not dp.exists():
-            errors.append(f"Missing v11.3 release doc: {rel_doc}")
+            errors.append(f"Missing v11.4 release doc: {rel_doc}")
             continue
         txt = dp.read_text(encoding="utf-8")
         for phrase in retracted_phrases:
@@ -665,6 +666,37 @@ def check_ledger_sync(root: Path) -> list[str]:
         if needle_9c2 not in ledger:
             errors.append(f"Stage-9C v2 pooled `{needle_9c2}` missing from docs/empirical_ledger.md")
 
+    # 7. Completed Stage-10A v1/v2 (NVIDIA L4 + Live 10A-5 MeZO) & Stage-10B (#12D) JSON sync (v11.4)
+    s10_required = (
+        "prereg_v11_4.yaml",
+        "stage10/results/stage10a_v1_l4_summary.json",
+        "stage10/results/stage10a_v2_embodied_ic_silicon_summary.json",
+        "stage10/results/stage10a_v2_live_10a4_s50001_ckpt.json",
+        "stage10/results/stage10a_v2_live_10a5_s50001_ckpt.json",
+        "results/benchmark_12d_30seed_summary.json",
+    )
+    for rel in s10_required:
+        if not (root / rel).exists():
+            errors.append(f"Missing completed Stage-10/v11.4 file: {rel}")
+
+    p10a2 = root / "stage10/results/stage10a_v2_embodied_ic_silicon_summary.json"
+    if p10a2.exists():
+        d10a2 = json.loads(p10a2.read_text(encoding="utf-8"))
+        ic_val = float(d10a2["arms_aggregate"]["10A-4_Allostatic_IC_Governor"]["ic_per_kj_mean"])
+        conc_pct = float(d10a2["live_vs_callbank_joule_diff_pct"])
+        mezo_snr = float(d10a2["live_seed1_10a5_mezo"]["mezo_diagnostic"]["offline_readonly_grad_cosine_snr"])
+        for needle in (f"I_C = {ic_val:.4f}", f"{conc_pct:.2f}%", f"cos_snr = {mezo_snr:+.5f}"):
+            if needle not in ledger:
+                errors.append(f"Stage-10A v2 metric `{needle}` missing from docs/empirical_ledger.md")
+
+    p12d = root / "results/benchmark_12d_30seed_summary.json"
+    if p12d.exists():
+        d12d = json.loads(p12d.read_text(encoding="utf-8"))
+        f12d3 = float(d12d["arms"]["12D-3_MultiLayer_CoTransform_EqProp"]["fact_p3"])
+        needle_12d = f"Fact(P3)={f12d3:.4f}"
+        if needle_12d not in ledger:
+            errors.append(f"#12D 12D-3 `{needle_12d}` missing from docs/empirical_ledger.md")
+
     return errors
 
 
@@ -677,7 +709,8 @@ def main() -> None:
     parser.add_argument("--stage7-dir", type=Path, default=ROOT / "stage7" / "results")
     parser.add_argument("--stage8-dir", type=Path, default=ROOT / "stage8" / "results")
     parser.add_argument("--stage9-dir", type=Path, default=ROOT / "stage9" / "results")
-    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_2.yaml")
+    parser.add_argument("--stage10-dir", type=Path, default=ROOT / "stage10" / "results")
+    parser.add_argument("--prereg", type=Path, default=ROOT / "prereg_v11_4.yaml")
     parser.add_argument("--check-ledger-sync", action="store_true", help="Pure-stdlib JSON-vs-ledger sync gate (DG-25).")
     args = parser.parse_args()
 
@@ -688,7 +721,7 @@ def main() -> None:
             for e in errs:
                 print(f"  - {e}")
             sys.exit(1)
-        print("PASS: docs/empirical_ledger.md, README.md, & v11.3 papers synced with Stage-6A, Stage-8A–8D v2, Stage-9A–9C v2, & #12C/#12C v2 JSONs.")
+        print("PASS: docs/empirical_ledger.md, README.md, & v11.4 papers synced with Stage-6A, Stage-8A–8D v2, Stage-9A–9C v2, Stage-10A v2, & #12C–#12D JSONs.")
         return
 
     if yaml is None or evaluate_risk_register is None:
@@ -703,6 +736,7 @@ def main() -> None:
         (args.stage7_dir, "stage*_summary.json"),
         (args.stage8_dir, "stage8*_summary.json"),
         (args.stage9_dir, "stage9*_summary.json"),
+        (args.stage10_dir, "stage10*_summary.json"),
     ):
         if extra_dir.exists():
             root_files = [p for p in sorted(extra_dir.glob(pattern)) if "v1_raw" not in p.name and "_seed" not in p.name]
@@ -716,7 +750,7 @@ def main() -> None:
                     diagnostics.update(dg_x)
     triggers = evaluate_risk_register(risk_flags, prereg)
 
-    print("\n=== OpenRecurse (RSI v11.3) Appendix A.6 Risk Register Audit ===")
+    print("\n=== OpenRecurse (RSI v11.4) Appendix A.6 Risk Register Audit ===")
     if not risk_flags and not diagnostics:
         print("No suite JSON results found yet. Run notebooks/ on Colab or Kaggle and save JSON outputs in results/.")
         return

@@ -257,9 +257,9 @@ def test_v11_prereg_benchmarks_and_stage5_integrity():
         payload = json.loads(raw)
         assert payload.get("canary_check_passed") is True
 
-    # 5. Upgraded v11.3 manuscripts exist
-    assert (ROOT / "papers" / "Paper_A_v11.3_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
-    assert (ROOT / "papers" / "Paper_B_v11.3_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+    # 5. Upgraded v11.4 manuscripts exist
+    assert (ROOT / "papers" / "Paper_A_v11.4_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.4_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
 
 
 def test_stage6_competence_suite_integrity():
@@ -852,4 +852,63 @@ def test_stage10_allostatic_ic_and_12d_integrity(tmp_path):
     a3 = d12d["arms"]["12D-3_MultiLayer_CoTransform_EqProp"]
     assert a3["fact_p3"] < 0.08 and a3["circ_p3"] < 0.08 and a3["shift_p3"] < 0.08
     assert d12d["arms"]["12D-1_SingleLayer_7c_Ref"]["fact_p3"] > 0.80
+
+
+def test_v11_4_release_integrity():
+    import json
+    import yaml
+    from rsi_eval_harness.stats import evaluate_risk_register
+    from scripts.analyze_results import check_ledger_sync
+    from stage4.common_v10_4 import CANARY_STRING
+
+    # 1. Canonical v11.4 preregistration manifest, papers, and release report exist
+    prereg114 = yaml.safe_load((ROOT / "prereg_v11_4.yaml").read_text(encoding="utf-8"))
+    assert str(prereg114.get("framework_version")) == "v11.4"
+    assert evaluate_risk_register({}, prereg114) == []
+    assert (ROOT / "papers" / "Paper_A_v11.4_Awareness_First_Ontology_and_Scale_Invariant_Ethics.md").exists()
+    assert (ROOT / "papers" / "Paper_B_v11.4_Falsifiable_RSI_Alignment_Architecture_and_Formal_Appendices.md").exists()
+    assert (ROOT / "docs" / "v11_4_empirical_report.md").exists()
+
+    # 2. All 4 verified Stage-10A v2 NVIDIA L4 outputs exist and are 100% canary-free
+    s10_dir = ROOT / "stage10" / "results"
+    p_sum = s10_dir / "stage10a_v2_embodied_ic_silicon_summary.json"
+    p_png = s10_dir / "stage10a_v2_embodied_ic_silicon.png"
+    p_c4 = s10_dir / "stage10a_v2_live_10a4_s50001_ckpt.json"
+    p_c5 = s10_dir / "stage10a_v2_live_10a5_s50001_ckpt.json"
+    for p in (p_sum, p_png, p_c4, p_c5):
+        assert p.exists(), f"Missing Stage-10A v2 artifact: {p}"
+    for jp in (p_sum, p_c4, p_c5):
+        assert CANARY_STRING not in jp.read_text(encoding="utf-8"), f"Canary leak in {jp.name}"
+
+    d = json.loads(p_sum.read_text(encoding="utf-8"))
+    assert d["hardware_provenance"]["zero_swap_verified"] is True
+    assert d["hardware_provenance"]["energy_source"] == "nvml_total_energy_mj"
+    assert d["live_vs_callbank_joule_diff_pct"] < 5.0
+    assert abs(d["live_vs_callbank_joule_diff_pct"] - 0.87) < 0.05
+
+    # Honest 14/15 preregistered verdict (seed 50004 Type-II empty-room halt)
+    verdict = d["preregistered_verdict"]
+    assert len(verdict) == 15
+    assert sum(1 for v in verdict.values() if v) == 14
+    assert d["all_primary_pass"] is False
+    assert verdict["h10a2_p2_post_swap_recovery_gt_65pct"] is False
+
+    # Core arm & live 10A-5 MeZO invariants
+    agg = d["arms_aggregate"]
+    assert agg["10A-4_Allostatic_IC_Governor"]["viable_pct"] == 100.0
+    assert abs(agg["10A-4_Allostatic_IC_Governor"]["ic_per_kj_mean"] - 0.0678) < 1e-4
+    assert agg["10A-2_AlwaysOn_MaxCompute"]["survival_pct"] == 0.0
+    mezo = d["live_seed1_10a5_mezo"]["mezo_diagnostic"]
+    assert mezo["n_rem_accepted"] == 14 and mezo["n_rem_rejected"] == 0
+    assert abs(mezo["offline_readonly_grad_cosine_snr"] - 0.00148) < 1e-4
+
+    # Both live seed-50001 checkpoints retain completed summaries
+    c4 = json.loads(p_c4.read_text(encoding="utf-8"))
+    c5 = json.loads(p_c5.read_text(encoding="utf-8"))
+    assert c4["seed"] == 50001 and c4["arm"] == "10A-4_Allostatic_IC_Governor" and "completed_summary" in c4
+    assert c5["seed"] == 50001 and c5["arm"] == "10A-5_ForwardOnly_MeZO_LoRA" and "completed_summary" in c5
+
+    # 3. Cross-file v11.4 ledger, README, & paper sync gate passes with zero drift
+    assert check_ledger_sync(ROOT) == []
+
 
