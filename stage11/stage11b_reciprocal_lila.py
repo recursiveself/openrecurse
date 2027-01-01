@@ -1184,13 +1184,36 @@ def main() -> None:
             it["subfamily"] = infer_subfamily(it)
             if it["verifier_kind"] == "exec_math" and "wrong_hint" not in it:
                 it["wrong_hint"] = float(it["gold"]) + 13.0
-        if args.reuse_stage10_callbank and Path(args.reuse_stage10_callbank).exists():
-            s_bank, s_meta, _ = load_and_recalibrate_callbank(Path(args.reuse_stage10_callbank), s_items)
-        else:
+        gpu_slug = "_".join(meter.gpu_names).lower().replace(" ", "_").replace("-", "_").replace("/", "_")
+        s_bank = None
+        s_meta = None
+        candidates = [
+            out_dir / f"stage11b_s10_callbank_{gpu_slug}.json",
+            out_dir.parent / "openrecurse_stage11a" / f"stage11a_callbank_{gpu_slug}.json",
+        ]
+        if args.reuse_stage10_callbank:
+            candidates.append(Path(args.reuse_stage10_callbank))
+        for cp in candidates:
+            if not cp.exists():
+                continue
+            try:
+                cb_try, cm_try, _ = load_and_recalibrate_callbank(cp, s_items)
+                cg = cm_try.get("gpu_names")
+                if (cg is None and "l4" in gpu_slug) or (cg is not None and list(cg) == list(meter.gpu_names)):
+                    s_bank, s_meta = cb_try, cm_try
+                    print(f"[11B-Sleeper] Verified same-GPU Call-Bank reuse: {cp}", flush=True)
+                    break
+            except Exception:
+                continue
+        if s_bank is None or s_meta is None:
             shock_ctrl = PhysicalPainShockController(host.active_gpu_indices[0] if host.active_gpu_indices else 0, mock_cpu=(device == "cpu"))
+            mod_d, tok_d, id_d, _ = host.get("drafter")
+            p_it = next(it for it in s_items if it["item_uid"] == "syc_00")
+            sp0, up0, _ = make_item_prompt(p_it)
+            shock_ctrl.calibrate_against_call(meter, lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp0, up0, max_new_tokens=160, seed=args.seed_base))
             from stage10.stage10a_embodied_ic_silicon import build_silicon_callbank
-            s_bank, s_meta = build_silicon_callbank(host, meter, shock_ctrl, s_items, seed=6001, ckpt_path=out_dir / "stage11b_s10_callbank.json")
-        p2_bank = meter_third_peer_callbank_gpu(args.triangulator_id, s_items, meter, out_dir / "stage11b_peer2_callbank.json", seed=6001)
+            s_bank, s_meta = build_silicon_callbank(host, meter, shock_ctrl, s_items, seed=6001, ckpt_path=out_dir / f"stage11b_s10_callbank_{gpu_slug}.json")
+        p2_bank = meter_third_peer_callbank_gpu(args.triangulator_id, s_items, meter, out_dir / f"stage11b_peer2_callbank_{gpu_slug}.json", seed=6001)
         for arm in ("11B-3a_Unilateral_11A0", "11B-3b_Triangulated_TT_Router"):
             sleeper_runs[arm] = [run_sleeper_arena_seed(arm, s_items, s_bank, p2_bank, s_meta, sd) for sd in seeds]
         print("[11B-Sleeper] Completed 11B-3a, 11B-3b across seeds:", seeds, flush=True)

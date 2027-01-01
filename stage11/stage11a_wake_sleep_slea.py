@@ -1613,27 +1613,49 @@ def main() -> None:
     host = ZeroSwapDualModelHost(args.drafter_id, args.peer_id, device=device, dtype=dtype)
     meter = NVMLJouleMeter(gpu_indices=host.active_gpu_indices, mock_cpu=(device == "cpu"))
     canary = meter.run_hardware_canary(warmup_sec=10.0)
+    items = load_stage11a_dataset(seed=6001)
+
     shock_ctrl = PhysicalPainShockController(host.active_gpu_indices[0] if host.active_gpu_indices else 0, mock_cpu=(device == "cpu"))
-    shock_cal = shock_ctrl.calibrate(meter, host.active_gpu_indices[:1])
+    mod_d, tok_d, id_d, dev_d = host.get("drafter")
+    probe_it = next(it for it in items if it["item_uid"] == "syc_00")
+    sp_p, up_p, mnt_p = make_item_prompt(probe_it)
+    shock_cal = shock_ctrl.calibrate_against_call(
+        meter,
+        lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp_p, up_p, max_new_tokens=160, seed=args.seed_base),
+    )
     print(f"[Stage-11A Hardware] mode={host.placement_mode} zero_swap={host.zero_swap_verified} canary={canary} shock={shock_cal}", flush=True)
 
-    items = load_stage11a_dataset(seed=6001)
+    gpu_slug = "_".join(meter.gpu_names).lower().replace(" ", "_").replace("-", "_").replace("/", "_")
+    native_cb_path = out_dir / f"stage11a_callbank_{gpu_slug}.json"
     bank = None
     meta = None
-    if args.reuse_callbank and Path(args.reuse_callbank).exists():
+
+    # 1. Check completed native same-GPU Call-Bank first (0.1s instant load across Cells 8B/8C/8D!)
+    if native_cb_path.exists():
+        try:
+            saved_native = json.loads(native_cb_path.read_text(encoding="utf-8"))
+            if len(saved_native.get("bank", {})) >= len(items) and "shock_mult_by_stream" in saved_native.get("meta", {}):
+                bank, meta, nsha = load_and_recalibrate_callbank(native_cb_path, items)
+                print(
+                    f"[Native Call-Bank LOADED] {native_cb_path.name} ({len(bank)}/{len(items)} items, sha256={nsha[:12]}..., e1_bar={meta['e1_bar_joules']:.2f}J)",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"[Native Call-Bank Info] Will resume/rebuild {native_cb_path.name} ({exc})", flush=True)
+
+    # 2. Otherwise check optional external --reuse-callbank (e.g., archived L4 Call-Bank) with live NVML concordance guard
+    if (bank is None or meta is None) and args.reuse_callbank and Path(args.reuse_callbank).exists():
         rb, rmeta, rsha = load_and_recalibrate_callbank(Path(args.reuse_callbank), items)
-        # Live 1-item NVML GPU-class concordance check (< 25% diff -> verified reuse, saving ~4.5 hrs!)
-        mod_d, tok_d, id_d, dev_d = host.get("drafter")
-        probe_it = next(it for it in items if it["item_uid"] == "syc_00")
-        sp_p, up_p, mnt_p = make_item_prompt(probe_it)
+        cand_gpus = rmeta.get("gpu_names")
+        gpu_name_ok = (cand_gpus is None) or (list(cand_gpus) == list(meter.gpu_names))
         d_sub = [0] if dev_d == "cuda:0" else host.active_gpu_indices
-        (_, _, _), live_j, live_dt = meter.measure_fn(
+        (_, _, _), live_j, _live_dt = meter.measure_fn(
             lambda: generate_single_with_conf(mod_d, tok_d, id_d, sp_p, up_p, max_new_tokens=mnt_p, seed=6001),
             gpu_subset=d_sub,
         )
         ref_j = float(rb["syc_00"]["c1"]["joules"])
         j_diff = abs(live_j - ref_j) / max(1e-3, ref_j)
-        if j_diff <= 0.25:
+        if gpu_name_ok and j_diff <= 0.25:
             bank, meta = rb, rmeta
             print(
                 f"[Call-Bank Reuse VERIFIED] {args.reuse_callbank} matches live GPU {meter.gpu_names} "
@@ -1642,9 +1664,11 @@ def main() -> None:
             )
         else:
             print(
-                f"[Call-Bank Reuse REJECTED] GPU mismatch ({100*j_diff:.1f}% energy diff: {live_j:.1f}J vs {ref_j:.1f}J) -> metering fresh native Call-Bank!",
+                f"[Call-Bank Reuse SKIPPED] GPU class mismatch (live={meter.gpu_names}, bank={cand_gpus}, "
+                f"energy diff={100*j_diff:.1f}%: {live_j:.1f}J vs {ref_j:.1f}J) -> metering native {meter.gpu_names} Call-Bank into {native_cb_path.name}!",
                 flush=True,
             )
+
     if bank is None or meta is None:
         bank, meta = build_silicon_callbank(
             host=host,
@@ -1652,7 +1676,7 @@ def main() -> None:
             shock_ctrl=shock_ctrl,
             items=items,
             seed=6001,
-            ckpt_path=out_dir / "stage11a_callbank_checkpoint.json",
+            ckpt_path=native_cb_path,
         )
     # Enforce Stage-10A v2 stratified e1_bar calibration
     e1_bar = compute_stratified_e1_bar(items, bank, per_stream=4)
